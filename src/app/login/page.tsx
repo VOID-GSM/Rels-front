@@ -7,7 +7,14 @@ import useAuthStore from "@/stores/authStore";
 import { get } from "@/shared/api";
 import { authUrl, authUrls } from "@/shared/api/apiUrls";
 import { getOAuthRedirectUri } from "@/shared/lib/getOAuthRedirectUri";
-import type { UserInfoType } from "@/entities/auth";
+import Google from "@/assets/svg/Google";
+import GoogleSignupForm from "@/components/auth/GoogleSignupForm";
+import SignupStatusCard from "@/components/auth/SignupStatusCard";
+import type {
+  GoogleSignupReqType,
+  SignupUserType,
+  UserInfoType,
+} from "@/entities/auth";
 
 /** 왼쪽에서 5초마다 돌아가는 소개 문구입니다. */
 const SLIDES = [
@@ -29,11 +36,39 @@ const SLIDES = [
 
 const SLIDE_INTERVAL = 5000;
 
+/**
+ * 오른쪽 카드에 무엇을 띄울지. Google 가입자는 승인 전·거절 뒤에도 이 화면만
+ * 볼 수 있어서, 로그인 카드 자리에 가입 상태를 대신 보여 줍니다.
+ */
+type LoginView = "login" | "signup" | "pending" | "rejected";
+
+// 서버 연동 전이라 대기·거절 화면을 볼 방법이 없어, 개발 서버에서만
+// /login?view=pending 처럼 바로 열어 볼 수 있게 둡니다.
+const PREVIEW_VIEWS: LoginView[] = ["signup", "pending", "rejected"];
+
+const getPreviewView = (): LoginView | null => {
+  if (process.env.NODE_ENV !== "development") return null;
+  const view = new URLSearchParams(window.location.search).get("view");
+  return PREVIEW_VIEWS.find((item) => item === view) ?? null;
+};
+
+const formatToday = () => {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())}`;
+};
+
 export default function LoginPage() {
   const router = useRouter();
   const { initFromSession, clearAuth, setUser } = useAuthStore();
   const [isChecking, setIsChecking] = useState(true);
   const [slideIndex, setSlideIndex] = useState(0);
+  const [view, setView] = useState<LoginView>("login");
+  const [signupInfo, setSignupInfo] = useState<{
+    name: string;
+    userType: SignupUserType;
+    requestedAtText: string;
+  } | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -45,7 +80,11 @@ export default function LoginPage() {
       const token = initFromSession();
 
       if (!token) {
-        if (isMounted) setIsChecking(false);
+        if (isMounted) {
+          const previewView = getPreviewView();
+          if (previewView) setView(previewView);
+          setIsChecking(false);
+        }
         return;
       }
 
@@ -84,6 +123,24 @@ export default function LoginPage() {
   const handleLogin = useCallback(() => {
     window.location.href = authUrls.dgStart(getOAuthRedirectUri());
   }, []);
+
+  // TODO: Google OAuth API가 생기면 인증 시작 주소로 보내고, 콜백에서 가입 상태에 따라
+  // view를 정합니다. 지금은 화면 확인용으로 첫 로그인(가입 정보 입력)으로 넘깁니다.
+  const handleGoogleLogin = useCallback(() => {
+    setView("signup");
+  }, []);
+
+  // TODO: 가입 신청 API가 생기면 요청을 보낸 뒤 대기 화면으로 넘깁니다.
+  const handleSignup = useCallback((data: GoogleSignupReqType) => {
+    setSignupInfo({ ...data, requestedAtText: formatToday() });
+    setView("pending");
+  }, []);
+
+  const handleSwitchAccount = useCallback(() => {
+    clearAuth();
+    setSignupInfo(null);
+    setView("login");
+  }, [clearAuth]);
 
   if (isChecking) {
     return null;
@@ -153,35 +210,71 @@ export default function LoginPage() {
         </section>
 
         <section className="animate-rise flex w-full max-w-[400px] flex-col gap-7 rounded-3xl bg-surface p-8 shadow-e3 lg:justify-self-end">
-          <div className="flex flex-col gap-2">
-            <h2 className="text-2xl font-bold text-gray-900">로그인</h2>
-            <p className="text-sm leading-relaxed text-gray-600">
-              따로 가입할 필요 없어요.
-              <br />
-              DataGSM 계정이면 1분도 걸리지 않습니다.
-            </p>
-          </div>
+          {view === "signup" ? (
+            <GoogleSignupForm onSubmit={handleSignup} />
+          ) : view === "pending" || view === "rejected" ? (
+            <SignupStatusCard
+              status={view === "pending" ? "PENDING" : "REJECTED"}
+              name={signupInfo?.name}
+              userType={signupInfo?.userType}
+              requestedAtText={signupInfo?.requestedAtText}
+              onSwitchAccount={handleSwitchAccount}
+            />
+          ) : (
+            <>
+              <div className="flex flex-col gap-2">
+                <h2 className="text-2xl font-bold text-gray-900">로그인</h2>
+                <p className="text-sm leading-relaxed text-gray-600">
+                  학생은 DataGSM, 선생님과 외부인은
+                  <br />
+                  Google 계정으로 로그인해요.
+                </p>
+              </div>
 
-          <button
-            type="button"
-            onClick={handleLogin}
-            className="focusable flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-main text-sm font-semibold text-gray-900 transition-[box-shadow,transform] duration-200 hover:-translate-y-px hover:shadow-e2"
-          >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 14 14"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-            >
-              <path
-                d="M0 0V14H10V12H12V10H14V4H12V2H10V0H0ZM4 2H8V4H10V10H8V12H4V2Z"
-                fill="currentColor"
-              />
-            </svg>
-            DataGSM 계정으로 로그인
-          </button>
+              <div className="flex flex-col gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleLogin}
+                  className="focusable flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-main text-sm font-semibold text-gray-900 transition-[box-shadow,transform] duration-200 hover:-translate-y-px hover:shadow-e2"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 14 14"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M0 0V14H10V12H12V10H14V4H12V2H10V0H0ZM4 2H8V4H10V10H8V12H4V2Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                  DataGSM 계정으로 로그인
+                </button>
+
+                <div className="flex items-center gap-2.5 text-xs text-gray-500">
+                  <span className="h-px flex-1 bg-gray-200" />
+                  또는
+                  <span className="h-px flex-1 bg-gray-200" />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleGoogleLogin}
+                  className="focusable flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-surface text-sm font-semibold text-gray-900 shadow-e1 transition-[box-shadow,transform] duration-200 hover:-translate-y-px hover:shadow-e2"
+                >
+                  <Google />
+                  Google 계정으로 로그인
+                </button>
+              </div>
+
+              <p className="text-xs leading-relaxed text-gray-500">
+                Google로 처음 로그인하면 학생회가 가입을 확인한 뒤에 이용할 수
+                있어요.
+              </p>
+            </>
+          )}
         </section>
       </div>
     </main>
