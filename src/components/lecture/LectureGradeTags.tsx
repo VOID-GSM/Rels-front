@@ -1,0 +1,71 @@
+import { GRADE_KEYS, type GradeKey } from "@/shared/lib/gradeCapacity";
+
+export interface LectureGradeTagsProps {
+  focusGrades?: GradeKey[];
+  tags?: string[];
+  /** card: 목록 카드용 한 줄 요약. detail: 상세 화면용 칩. */
+  variant: "card" | "detail";
+  className?: string;
+}
+
+/** 카드에서 이름까지 보여 줄 태그 수. 나머지는 "+N"으로 줄입니다. */
+const CARD_VISIBLE_TAG_COUNT = 2;
+
+/** ["3", "2"] → "2·3학년", 셋 다면 "전 학년". 고른 학년이 없으면 빈 문자열. */
+export const formatFocusGrades = (focusGrades?: GradeKey[]) => {
+  const sorted = GRADE_KEYS.filter((grade) => focusGrades?.includes(grade));
+  if (sorted.length === 0) return "";
+  if (sorted.length === GRADE_KEYS.length) return "전 학년";
+
+  return `${sorted.join("·")}학년`;
+};
+
+export default function LectureGradeTags({
+  focusGrades,
+  tags,
+  variant,
+  className = "",
+}: LectureGradeTagsProps) {
+  const gradeText = formatFocusGrades(focusGrades);
+  const tagList = tags ?? [];
+
+  if (!gradeText && tagList.length === 0) return null;
+
+  if (variant === "card") {
+    const visibleTags = tagList.slice(0, CARD_VISIBLE_TAG_COUNT);
+    const hiddenCount = tagList.length - visibleTags.length;
+    const tagText = visibleTags.map((tag) => `#${tag}`).join(" ");
+    const moreText = hiddenCount > 0 ? `+${hiddenCount}` : "";
+    const mainText = [gradeText, tagText].filter(Boolean).join(" · ");
+    const fullText = [mainText, moreText].filter(Boolean).join(" ");
+
+    // 학년·태그만 말줄임하고 "+N"은 늘 보이게 둡니다. 잘린 내용은 title로 볼 수 있습니다.
+    return (
+      <p
+        title={fullText}
+        className={`flex min-w-0 gap-1 text-xs text-gray-600 ${className}`}
+      >
+        {mainText && <span className="min-w-0 truncate">{mainText}</span>}
+        {moreText && <span className="shrink-0">{moreText}</span>}
+      </p>
+    );
+  }
+
+  return (
+    <ul className={`flex flex-wrap gap-1.5 ${className}`}>
+      {gradeText && (
+        <li className="rounded-lg bg-main-soft px-2.5 py-1 text-xs font-semibold text-main-strong">
+          {gradeText} 중점
+        </li>
+      )}
+      {tagList.map((tag, index) => (
+        <li
+          key={`${index}-${tag}`}
+          className="rounded-lg bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700"
+        >
+          #{tag}
+        </li>
+      ))}
+    </ul>
+  );
+}
