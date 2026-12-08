@@ -7,6 +7,8 @@ import {
   LECTURE_DESCRIPTION_MAX_LENGTH,
   LECTURE_MIN_CAPACITY,
   LECTURE_MAX_CAPACITY,
+  LECTURE_TAG_MAX_COUNT,
+  LECTURE_TAG_MAX_LENGTH,
 } from "@/constants/lecture";
 import {
   getEnrollmentOpenAt,
@@ -14,6 +16,7 @@ import {
 } from "@/shared/lib/enrollmentWindow";
 import { parseLocalDateTime } from "@/shared/lib/serverDateTime";
 import type { UserSummary } from "@/entities/user";
+import type { GradeKey } from "@/shared/lib/gradeCapacity";
 import type { LectureFormValues, LectureFormData, FormErrors } from "./types";
 
 const DEFAULT_VALUES: LectureFormValues = {
@@ -30,6 +33,24 @@ const DEFAULT_VALUES: LectureFormValues = {
   applicationDeadline: "",
   applicationOpenAt: "",
   speakers: [],
+  focusGrades: [],
+  tags: [],
+};
+
+/** 태그를 넣으려 했을 때의 결과입니다. 입력칸을 비울지 정하는 데 씁니다. */
+export type AddTagResult = "added" | "empty" | "duplicate" | "tooLong" | "full";
+
+/** 태그를 나누는 문자. 쉼표와 줄바꿈입니다. */
+const TAG_SEPARATOR = /[,\r\n]/;
+
+/** 다듬은 태그 하나를 지금 목록에 넣을 수 있는지 봅니다. */
+const checkTag = (tag: string, current: string[]): AddTagResult => {
+  if (tag.length > LECTURE_TAG_MAX_LENGTH) return "tooLong";
+  // 대소문자만 다른 태그는 같은 태그로 봅니다. "React"와 "react"가 함께 붙지 않게.
+  const lower = tag.toLowerCase();
+  if (current.some((t) => t.toLowerCase() === lower)) return "duplicate";
+  if (current.length >= LECTURE_TAG_MAX_COUNT) return "full";
+  return "added";
 };
 
 export function useLectureForm(
@@ -75,12 +96,49 @@ export function useLectureForm(
     init.applicationOpenAt ?? "",
   );
   const [speakers, setSpeakers] = useState<UserSummary[]>(init.speakers ?? []);
+  const [focusGrades, setFocusGrades] = useState<GradeKey[]>(
+    init.focusGrades ?? [],
+  );
+  const [tags, setTags] = useState<string[]>(init.tags ?? []);
   const [errors, setErrors] = useState<FormErrors>({});
 
   const clearError = (key: keyof FormErrors) => {
     if (errors[key]) {
       setErrors((prev) => ({ ...prev, [key]: undefined }));
     }
+  };
+
+  const toggleFocusGrade = (grade: GradeKey) => {
+    setFocusGrades((prev) =>
+      prev.includes(grade) ? prev.filter((g) => g !== grade) : [...prev, grade],
+    );
+  };
+
+  /**
+   * 쉼표·줄바꿈으로 나눠 앞에서부터 넣습니다. 쉼표가 든 태그는 만들지 않습니다.
+   * 하나라도 못 넣었으면 처음 실패한 까닭을, 모두 넣었으면 "added"를 돌려줍니다.
+   */
+  const addTag = (raw: string): AddTagResult => {
+    const pieces = raw
+      .split(TAG_SEPARATOR)
+      .map((piece) => piece.trim())
+      .filter(Boolean);
+    if (pieces.length === 0) return "empty";
+
+    const next = [...tags];
+    let failure: AddTagResult | null = null;
+    for (const tag of pieces) {
+      const result = checkTag(tag, next);
+      if (result === "added") next.push(tag);
+      else failure ??= result;
+    }
+
+    if (next.length !== tags.length) setTags(next);
+    return failure ?? "added";
+  };
+
+  const removeTag = (index: number) => {
+    setTags((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleModeChange = (mode: "total" | "grade") => {
@@ -320,6 +378,7 @@ export function useLectureForm(
         ? applicationOpenAt
         : null,
     speakerIds: speakers.map((speaker) => speaker.userId),
+    // focusGrades, tags는 백엔드 필드가 생기기 전까지 요청에 넣지 않습니다.
   });
 
   return {
@@ -338,6 +397,8 @@ export function useLectureForm(
       useCustomOpenAt,
       applicationOpenAt,
       speakers,
+      focusGrades,
+      tags,
     },
     setters: {
       setTitle,
@@ -353,6 +414,11 @@ export function useLectureForm(
       setUseCustomOpenAt,
       setApplicationOpenAt,
       setSpeakers,
+      setFocusGrades,
+      setTags,
+      toggleFocusGrade,
+      addTag,
+      removeTag,
     },
     errors,
     clearError,
