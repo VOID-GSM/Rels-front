@@ -52,3 +52,15 @@ export interface UserInfoType {
   studentNumber: string;
   major?: string;
 }
+
+// Google 계정으로 가입하는 사람의 구분 (선생님 / 외부인)
+export type SignupUserType = "TEACHER" | "EXTERNAL";
+
+// Google 가입 승인 상태. 학생회가 수락하기 전에는 PENDING입니다.
+export type SignupStatusType = "PENDING" | "APPROVED" | "REJECTED";
+
+// Google 첫 로그인 뒤 보내는 가입 정보. API가 생기면 이 형태로 보냅니다.
+export interface GoogleSignupReqType {
+  userType: SignupUserType;
+  name: string;
+}

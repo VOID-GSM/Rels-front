@@ -6,6 +6,9 @@ export type {
   MajorType,
   StudentType,
   UserInfoType,
+  SignupUserType,
+  SignupStatusType,
+  GoogleSignupReqType,
 } from "./model/types";
 
 export { useGetUserInfo } from "./model/useGetUserInfo";
