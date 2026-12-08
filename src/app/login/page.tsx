@@ -34,6 +34,8 @@ export default function LoginPage() {
   const { initFromSession, clearAuth, setUser } = useAuthStore();
   const [isChecking, setIsChecking] = useState(true);
   const [slideIndex, setSlideIndex] = useState(0);
+  // 같은 점을 다시 눌러도 타이머와 진행 막대를 처음부터 돌리려고 세는 값입니다.
+  const [slideCycle, setSlideCycle] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
@@ -68,18 +70,24 @@ export default function LoginPage() {
     };
   }, [initFromSession, clearAuth, setUser, router]);
 
-  // 자동 전환은 장식일 뿐이라 모션을 줄인 사용자에게는 돌리지 않습니다.
+  // 슬라이드가 바뀔 때마다(자동이든 클릭이든) 5초를 처음부터 다시 셉니다.
+  // 그래야 점 위의 진행 막대가 다 찼을 때 정확히 다음 장으로 넘어갑니다.
+  // 모션을 줄인 사용자에게도 똑같이 넘깁니다.
   useEffect(() => {
     if (isChecking) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    const timer = window.setInterval(
+    const timer = window.setTimeout(
       () => setSlideIndex((index) => (index + 1) % SLIDES.length),
       SLIDE_INTERVAL,
     );
 
-    return () => window.clearInterval(timer);
-  }, [isChecking]);
+    return () => window.clearTimeout(timer);
+  }, [isChecking, slideIndex, slideCycle]);
+
+  const goToSlide = useCallback((index: number) => {
+    setSlideIndex(index);
+    setSlideCycle((cycle) => cycle + 1);
+  }, []);
 
   const handleLogin = useCallback(() => {
     window.location.href = authUrls.dgStart(getOAuthRedirectUri());
@@ -132,7 +140,7 @@ export default function LoginPage() {
               <button
                 key={item.title}
                 type="button"
-                onClick={() => setSlideIndex(index)}
+                onClick={() => goToSlide(index)}
                 aria-label={`${index + 1}번째 소개 보기`}
                 aria-current={index === slideIndex}
                 className="focusable group flex h-4 items-center"
@@ -140,7 +148,7 @@ export default function LoginPage() {
                 {index === slideIndex ? (
                   <span className="block h-1.5 w-10 overflow-hidden rounded-full bg-gray-900/10">
                     <span
-                      key={slideIndex}
+                      key={`${slideIndex}-${slideCycle}`}
                       className="animate-sweep block h-full w-full rounded-full bg-main"
                     />
                   </span>
