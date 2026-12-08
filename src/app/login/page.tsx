@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
+import type { HTMLAttributes } from "react";
 import { useRouter } from "next/navigation";
 import useAuthStore from "@/stores/authStore";
 import { get } from "@/shared/api";
@@ -29,6 +30,39 @@ const SLIDES = [
 
 const SLIDE_INTERVAL = 5000;
 
+type Slide = (typeof SLIDES)[number];
+
+/**
+ * 소개 문구 한 장. 같은 격자 칸에 여러 장을 겹쳐 그립니다.
+ * 실제로 읽히는 한 장만 h1을 쓰고, 겹쳐 둔 사본은 제목을 p로 그립니다.
+ */
+function SlideText({
+  slide,
+  isHeading = false,
+  className = "",
+  ...rest
+}: {
+  slide: Slide;
+  isHeading?: boolean;
+  className?: string;
+} & Omit<HTMLAttributes<HTMLDivElement>, "className">) {
+  const Title = isHeading ? "h1" : "p";
+
+  return (
+    <div
+      className={`col-start-1 row-start-1 flex flex-col gap-4 ${className}`}
+      {...rest}
+    >
+      <Title className="text-4xl leading-tight font-bold text-gray-900 lg:text-5xl">
+        {slide.title}
+      </Title>
+      <p className="max-w-[26rem] text-base leading-relaxed text-gray-600">
+        {slide.description}
+      </p>
+    </div>
+  );
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const { initFromSession, clearAuth, setUser } = useAuthStore();
@@ -36,6 +70,11 @@ export default function LoginPage() {
   const [slideIndex, setSlideIndex] = useState(0);
   // 같은 점을 다시 눌러도 타이머를 처음부터 다시 세려고 올리는 값입니다.
   const [slideCycle, setSlideCycle] = useState(0);
+  // 넘어가는 0.5초 동안 왼쪽으로 빠지며 사라지는 직전 문구입니다.
+  const [exitingIndex, setExitingIndex] = useState<number | null>(null);
+  // 처음 들어올 때는 아래에서 올라오고, 한 번이라도 넘어간 뒤로는 옆에서 들어옵니다.
+  // 들어온 뒤에 이 값으로 클래스가 바뀌면 애니메이션이 다시 돌아서 따로 둡니다.
+  const [hasSlid, setHasSlid] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -75,18 +114,24 @@ export default function LoginPage() {
   useEffect(() => {
     if (isChecking) return;
 
-    const timer = window.setTimeout(
-      () => setSlideIndex((index) => (index + 1) % SLIDES.length),
-      SLIDE_INTERVAL,
-    );
+    const timer = window.setTimeout(() => {
+      setExitingIndex(slideIndex);
+      setHasSlid(true);
+      setSlideIndex((slideIndex + 1) % SLIDES.length);
+    }, SLIDE_INTERVAL);
 
     return () => window.clearTimeout(timer);
   }, [isChecking, slideIndex, slideCycle]);
 
-  const goToSlide = useCallback((index: number) => {
-    setSlideIndex(index);
+  const goToSlide = (index: number) => {
+    // 지금 보고 있는 점이면 넘기지 않고 타이머만 다시 셉니다.
+    if (index !== slideIndex) {
+      setExitingIndex(slideIndex);
+      setHasSlid(true);
+      setSlideIndex(index);
+    }
     setSlideCycle((cycle) => cycle + 1);
-  }, []);
+  };
 
   const handleLogin = useCallback(() => {
     window.location.href = authUrls.dgStart(getOAuthRedirectUri());
@@ -121,17 +166,36 @@ export default function LoginPage() {
             <span className="text-lg font-bold text-gray-900">Rels</span>
           </div>
 
-          {/* key가 바뀌면 등장 애니메이션이 다시 돕니다. */}
-          <div
-            key={slideIndex}
-            className="animate-rise flex flex-col gap-4 lg:min-h-[11rem]"
-          >
-            <h1 className="text-4xl leading-tight font-bold text-gray-900 lg:text-5xl">
-              {slide.title}
-            </h1>
-            <p className="max-w-[26rem] text-base leading-relaxed text-gray-600">
-              {slide.description}
-            </p>
+          {/* 모든 장을 한 격자 칸에 겹칩니다. 보이지 않는 사본들이 화면 너비와
+            상관없이 가장 긴 문구의 높이를 잡아 둬서, 나가는 문구와 들어오는 문구가
+            겹치는 동안에도 아래 점 줄을 밀거나 덮지 않습니다. */}
+          <div className="grid lg:min-h-[11rem]">
+            {SLIDES.map((item) => (
+              <SlideText
+                key={item.title}
+                slide={item}
+                aria-hidden="true"
+                className="invisible"
+              />
+            ))}
+
+            {exitingIndex !== null && (
+              <SlideText
+                key={`exit-${exitingIndex}`}
+                slide={SLIDES[exitingIndex]}
+                aria-hidden="true"
+                className="animate-slide-out"
+                onAnimationEnd={() => setExitingIndex(null)}
+              />
+            )}
+
+            {/* key가 바뀌면 등장 애니메이션이 다시 돕니다. */}
+            <SlideText
+              key={slideIndex}
+              slide={slide}
+              isHeading
+              className={hasSlid ? "animate-slide-in" : "animate-rise"}
+            />
           </div>
 
           <div className="flex items-center gap-2">
