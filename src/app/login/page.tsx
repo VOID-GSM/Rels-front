@@ -34,7 +34,7 @@ export default function LoginPage() {
   const { initFromSession, clearAuth, setUser } = useAuthStore();
   const [isChecking, setIsChecking] = useState(true);
   const [slideIndex, setSlideIndex] = useState(0);
-  // 같은 점을 다시 눌러도 타이머와 진행 막대를 처음부터 돌리려고 세는 값입니다.
+  // 같은 점을 다시 눌러도 타이머를 처음부터 다시 세려고 올리는 값입니다.
   const [slideCycle, setSlideCycle] = useState(0);
 
   useEffect(() => {
@@ -71,7 +71,6 @@ export default function LoginPage() {
   }, [initFromSession, clearAuth, setUser, router]);
 
   // 슬라이드가 바뀔 때마다(자동이든 클릭이든) 5초를 처음부터 다시 셉니다.
-  // 그래야 점 위의 진행 막대가 다 찼을 때 정확히 다음 장으로 넘어갑니다.
   // 모션을 줄인 사용자에게도 똑같이 넘깁니다.
   useEffect(() => {
     if (isChecking) return;
@@ -145,16 +144,16 @@ export default function LoginPage() {
                 aria-current={index === slideIndex}
                 className="focusable group flex h-4 items-center"
               >
-                {index === slideIndex ? (
-                  <span className="block h-1.5 w-10 overflow-hidden rounded-full bg-gray-900/10">
-                    <span
-                      key={`${slideIndex}-${slideCycle}`}
-                      className="animate-sweep block h-full w-full rounded-full bg-main"
-                    />
-                  </span>
-                ) : (
-                  <span className="block h-1.5 w-1.5 rounded-full bg-gray-900/20 transition-colors group-hover:bg-gray-900/40" />
-                )}
+                {/* 점마다 같은 요소라서, 넓이와 색이 바뀌는 동안 앞 막대는 줄고 다음 막대는
+                  늘어나 주황 막대가 옆으로 옮겨 가는 것처럼 보입니다. 모션을 줄이면
+                  전역 규칙에 따라 바로 바뀝니다. */}
+                <span
+                  className={`block h-1.5 rounded-full transition-[width,background-color] duration-500 ease-in-out ${
+                    index === slideIndex
+                      ? "w-10 bg-main"
+                      : "w-1.5 bg-gray-900/20 group-hover:bg-gray-900/40"
+                  }`}
+                />
               </button>
             ))}
           </div>

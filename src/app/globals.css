@@ -135,26 +135,12 @@
   }
 }
 
-/* Fills the active carousel dot over one slide's lifetime. */
-@keyframes sweep {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
 @layer utilities {
   .animate-drift {
     animation: drift 24s ease-in-out infinite;
   }
   .animate-rise {
     animation: rise 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-  .animate-sweep {
-    animation: sweep 5s linear both;
-    transform-origin: left center;
   }
 }
 
@@ -169,11 +155,5 @@
   }
   .lift:hover {
     transform: none !important;
-  }
-  /* 로그인 소개 슬라이드의 진행 막대는 다음 장까지 남은 시간을 알려 주는 표시라서
-     모션을 줄여도 5초 동안 차오르게 둡니다. 위 * 규칙보다 선택자가 구체적이라 이깁니다.
-     길이는 login/page.tsx 의 SLIDE_INTERVAL 과 같아야 합니다. */
-  .animate-sweep {
-    animation-duration: 5s !important;
   }
 }
