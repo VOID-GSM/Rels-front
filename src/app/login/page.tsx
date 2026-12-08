@@ -8,10 +8,10 @@ import { get } from "@/shared/api";
 import { authUrl, authUrls } from "@/shared/api/apiUrls";
 import { getOAuthRedirectUri } from "@/shared/lib/getOAuthRedirectUri";
 import Google from "@/assets/svg/Google";
-import GoogleSignupForm from "@/components/auth/GoogleSignupForm";
+import SocialSignupForm from "@/components/auth/SocialSignupForm";
 import SignupStatusCard from "@/components/auth/SignupStatusCard";
 import type {
-  GoogleSignupReqType,
+  SocialSignupReqType,
   SignupUserType,
   UserInfoType,
 } from "@/entities/auth";
@@ -131,7 +131,7 @@ export default function LoginPage() {
   }, []);
 
   // TODO: 가입 신청 API가 생기면 요청을 보낸 뒤 대기 화면으로 넘깁니다.
-  const handleSignup = useCallback((data: GoogleSignupReqType) => {
+  const handleSignup = useCallback((data: SocialSignupReqType) => {
     setSignupInfo({ ...data, requestedAtText: formatToday() });
     setView("pending");
   }, []);
@@ -211,7 +211,7 @@ export default function LoginPage() {
 
         <section className="animate-rise flex w-full max-w-[400px] flex-col gap-7 rounded-3xl bg-surface p-8 shadow-e3 lg:justify-self-end">
           {view === "signup" ? (
-            <GoogleSignupForm onSubmit={handleSignup} />
+            <SocialSignupForm provider="GOOGLE" onSubmit={handleSignup} />
           ) : view === "pending" || view === "rejected" ? (
             <SignupStatusCard
               status={view === "pending" ? "PENDING" : "REJECTED"}

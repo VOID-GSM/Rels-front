@@ -13,7 +13,7 @@ interface SignupStatusCardProps {
 }
 
 /**
- * 승인을 기다리거나 거절된 Google 가입자에게 로그인 화면 대신 보여 줍니다.
+ * 승인을 기다리거나 거절된 Google·카카오 가입자에게 로그인 화면 대신 보여 줍니다.
  * 거절 사유는 학생회만 볼 수 있어서 여기서는 보여 주지 않습니다.
  */
 export default function SignupStatusCard({

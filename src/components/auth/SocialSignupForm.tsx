@@ -6,24 +6,32 @@ import Button from "@/components/common/Button";
 import {
   SIGNUP_NAME_MAX_LENGTH,
   SIGNUP_USER_TYPE_LABEL,
+  SOCIAL_PROVIDER_LABEL,
 } from "@/constants/auth";
-import type { GoogleSignupReqType, SignupUserType } from "@/entities/auth";
+import type {
+  SignupUserType,
+  SocialProvider,
+  SocialSignupReqType,
+} from "@/entities/auth";
 
-interface GoogleSignupFormProps {
-  /** Google 계정 이메일. 사용자가 고칠 수 없어서 글자로만 보여 줍니다. */
+export interface SocialSignupFormProps {
+  /** 로그인한 소셜 계정 제공자. 이메일 라벨 문구에만 쓰입니다. */
+  provider: SocialProvider;
+  /** Google·카카오 계정 이메일. 사용자가 고칠 수 없어서 글자로만 보여 줍니다. */
   email?: string;
-  onSubmit: (data: GoogleSignupReqType) => void;
+  onSubmit: (data: SocialSignupReqType) => void;
   isPending?: boolean;
 }
 
 const USER_TYPES: SignupUserType[] = ["TEACHER", "EXTERNAL"];
 
-/** Google로 처음 로그인한 사람이 학생회 확인용으로 구분과 이름을 남깁니다. */
-export default function GoogleSignupForm({
+/** Google·카카오로 처음 로그인한 사람이 학생회 확인용으로 구분과 이름을 남깁니다. */
+export default function SocialSignupForm({
+  provider,
   email,
   onSubmit,
   isPending = false,
-}: GoogleSignupFormProps) {
+}: SocialSignupFormProps) {
   const [userType, setUserType] = useState<SignupUserType>("TEACHER");
   const [name, setName] = useState("");
   const [error, setError] = useState<string>();
@@ -82,7 +90,9 @@ export default function GoogleSignupForm({
 
       {email && (
         <div className="flex flex-col gap-1">
-          <span className="text-xs text-gray-500">Google 계정</span>
+          <span className="text-xs text-gray-500">
+            {`${SOCIAL_PROVIDER_LABEL[provider]} 계정`}
+          </span>
           <span className="text-sm text-gray-700">{email}</span>
         </div>
       )}

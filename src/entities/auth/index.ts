@@ -8,7 +8,8 @@ export type {
   UserInfoType,
   SignupUserType,
   SignupStatusType,
-  GoogleSignupReqType,
+  SocialProvider,
+  SocialSignupReqType,
 } from "./model/types";
 
 export { useGetUserInfo } from "./model/useGetUserInfo";
