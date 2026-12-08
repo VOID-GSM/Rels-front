@@ -8,9 +8,11 @@ import { get } from "@/shared/api";
 import { authUrl, authUrls } from "@/shared/api/apiUrls";
 import { getOAuthRedirectUri } from "@/shared/lib/getOAuthRedirectUri";
 import Google from "@/assets/svg/Google";
+import Kakao from "@/assets/svg/Kakao";
 import SocialSignupForm from "@/components/auth/SocialSignupForm";
 import SignupStatusCard from "@/components/auth/SignupStatusCard";
 import type {
+  SocialProvider,
   SocialSignupReqType,
   SignupUserType,
   UserInfoType,
@@ -37,19 +39,26 @@ const SLIDES = [
 const SLIDE_INTERVAL = 5000;
 
 /**
- * 오른쪽 카드에 무엇을 띄울지. Google 가입자는 승인 전·거절 뒤에도 이 화면만
+ * 오른쪽 카드에 무엇을 띄울지. Google·카카오 가입자는 승인 전·거절 뒤에도 이 화면만
  * 볼 수 있어서, 로그인 카드 자리에 가입 상태를 대신 보여 줍니다.
  */
 type LoginView = "login" | "signup" | "pending" | "rejected";
 
 // 서버 연동 전이라 대기·거절 화면을 볼 방법이 없어, 개발 서버에서만
 // /login?view=pending 처럼 바로 열어 볼 수 있게 둡니다.
+// 카카오 가입 폼은 /login?view=signup&provider=kakao 로 엽니다.
 const PREVIEW_VIEWS: LoginView[] = ["signup", "pending", "rejected"];
 
 const getPreviewView = (): LoginView | null => {
   if (process.env.NODE_ENV !== "development") return null;
   const view = new URLSearchParams(window.location.search).get("view");
   return PREVIEW_VIEWS.find((item) => item === view) ?? null;
+};
+
+const getPreviewProvider = (): SocialProvider | null => {
+  if (process.env.NODE_ENV !== "development") return null;
+  const provider = new URLSearchParams(window.location.search).get("provider");
+  return provider?.toLowerCase() === "kakao" ? "KAKAO" : null;
 };
 
 const formatToday = () => {
@@ -64,6 +73,8 @@ export default function LoginPage() {
   const [isChecking, setIsChecking] = useState(true);
   const [slideIndex, setSlideIndex] = useState(0);
   const [view, setView] = useState<LoginView>("login");
+  const [signupProvider, setSignupProvider] =
+    useState<SocialProvider>("GOOGLE");
   const [signupInfo, setSignupInfo] = useState<{
     name: string;
     userType: SignupUserType;
@@ -83,6 +94,8 @@ export default function LoginPage() {
         if (isMounted) {
           const previewView = getPreviewView();
           if (previewView) setView(previewView);
+          const previewProvider = getPreviewProvider();
+          if (previewProvider) setSignupProvider(previewProvider);
           setIsChecking(false);
         }
         return;
@@ -124,9 +137,10 @@ export default function LoginPage() {
     window.location.href = authUrls.dgStart(getOAuthRedirectUri());
   }, []);
 
-  // TODO: Google OAuth API가 생기면 인증 시작 주소로 보내고, 콜백에서 가입 상태에 따라
-  // view를 정합니다. 지금은 화면 확인용으로 첫 로그인(가입 정보 입력)으로 넘깁니다.
-  const handleGoogleLogin = useCallback(() => {
+  // TODO: Google·카카오 OAuth API가 생기면 인증 시작 주소로 보내고, 콜백에서 가입 상태에
+  // 따라 view를 정합니다. 지금은 화면 확인용으로 첫 로그인(가입 정보 입력)으로 넘깁니다.
+  const handleSocialLogin = useCallback((provider: SocialProvider) => {
+    setSignupProvider(provider);
     setView("signup");
   }, []);
 
@@ -139,6 +153,7 @@ export default function LoginPage() {
   const handleSwitchAccount = useCallback(() => {
     clearAuth();
     setSignupInfo(null);
+    setSignupProvider("GOOGLE");
     setView("login");
   }, [clearAuth]);
 
@@ -211,7 +226,10 @@ export default function LoginPage() {
 
         <section className="animate-rise flex w-full max-w-[400px] flex-col gap-7 rounded-3xl bg-surface p-8 shadow-e3 lg:justify-self-end">
           {view === "signup" ? (
-            <SocialSignupForm provider="GOOGLE" onSubmit={handleSignup} />
+            <SocialSignupForm
+              provider={signupProvider}
+              onSubmit={handleSignup}
+            />
           ) : view === "pending" || view === "rejected" ? (
             <SignupStatusCard
               status={view === "pending" ? "PENDING" : "REJECTED"}
@@ -227,7 +245,7 @@ export default function LoginPage() {
                 <p className="text-sm leading-relaxed text-gray-600">
                   학생은 DataGSM, 선생님과 외부인은
                   <br />
-                  Google 계정으로 로그인해요.
+                  Google·카카오 계정으로 로그인해요.
                 </p>
               </div>
 
@@ -261,17 +279,26 @@ export default function LoginPage() {
 
                 <button
                   type="button"
-                  onClick={handleGoogleLogin}
+                  onClick={() => handleSocialLogin("GOOGLE")}
                   className="focusable flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-surface text-sm font-semibold text-gray-900 shadow-e1 transition-[box-shadow,transform] duration-200 hover:-translate-y-px hover:shadow-e2"
                 >
                   <Google />
                   Google 계정으로 로그인
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleSocialLogin("KAKAO")}
+                  className="focusable flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-kakao text-sm font-semibold text-gray-900 transition-[box-shadow,transform] duration-200 hover:-translate-y-px hover:shadow-e2"
+                >
+                  <Kakao />
+                  카카오 계정으로 로그인
+                </button>
               </div>
 
               <p className="text-xs leading-relaxed text-gray-500">
-                Google로 처음 로그인하면 학생회가 가입을 확인한 뒤에 이용할 수
-                있어요.
+                Google·카카오로 처음 로그인하면 학생회가 가입을 확인한 뒤에
+                이용할 수 있어요.
               </p>
             </>
           )}
