@@ -227,7 +227,7 @@ export default function LoginPage() {
             />
           </div>
 
-          <div className="relative flex items-center gap-2">
+          <div className="relative flex w-fit items-center gap-2">
             {/* 주황 막대는 점들 위에 따로 얹어서, 왼쪽 끝과 오른쪽 끝을 따로 움직입니다. */}
             <span
               aria-hidden="true"
