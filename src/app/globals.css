@@ -135,8 +135,9 @@
   }
 }
 
-/* Login intro slides. Both run 0.5s ease-in-out, the same as the orange dot's
-   width/colour transition, so the text and the dot move together. */
+/* Login intro slides. The old text leaves in 0.25s, and the new text waits
+   those 0.25s before coming in over 0.3s, so the two are never visible at the
+   same time. */
 @keyframes slide-in {
   from {
     opacity: 0;
@@ -167,10 +168,10 @@
     animation: rise 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   .animate-slide-in {
-    animation: slide-in 0.5s ease-in-out both;
+    animation: slide-in 0.3s ease-out 0.25s both;
   }
   .animate-slide-out {
-    animation: slide-out 0.5s ease-in-out both;
+    animation: slide-out 0.25s ease-in both;
   }
 }
 
@@ -185,5 +186,13 @@
   }
   .lift:hover {
     transform: none !important;
+  }
+  /* The rule above shortens durations but keeps delays, which would leave the
+     slide text blank and make the orange dot jump twice. Drop the delays so
+     both change at once. */
+  .animate-slide-in,
+  .slide-indicator {
+    animation-delay: 0s !important;
+    transition-delay: 0s !important;
   }
 }

@@ -32,6 +32,27 @@ const SLIDE_INTERVAL = 5000;
 
 type Slide = (typeof SLIDES)[number];
 
+// 점 하나(w-1.5, 6px)와 간격(gap-2, 8px)을 더한 길이. 아래 점 버튼 클래스와 같아야
+// 주황 막대가 점 위에 정확히 얹힙니다. 현재 칸(w-10)만 넓고 나머지는 점이라,
+// i번째 칸은 왼쪽에서 DOT_STEP × i, 오른쪽에서 DOT_STEP × (남은 점 수) 떨어져 있습니다.
+const DOT_STEP = 6 + 8;
+
+// 막대 끝이 목표를 살짝 지나쳤다가 돌아오는 탄성 곡선입니다.
+const DOT_EASE = "cubic-bezier(0.34, 1.4, 0.64, 1)";
+const DOT_STRETCH_MS = 250;
+
+type SlideDirection = "forward" | "backward";
+
+/**
+ * 물방울처럼 움직이게, 가는 쪽 끝이 먼저 다음 점까지 늘어나고 반대쪽 끝이 뒤따라
+ * 줄어듭니다. 앞으로 가면 오른쪽 끝이, 뒤로 가면(마지막 → 처음 포함) 왼쪽 끝이 먼저 갑니다.
+ */
+const getDotTransition = (direction: SlideDirection) => {
+  const [lead, trail] =
+    direction === "forward" ? ["right", "left"] : ["left", "right"];
+  return `${lead} ${DOT_STRETCH_MS}ms ${DOT_EASE}, ${trail} ${DOT_STRETCH_MS}ms ${DOT_EASE} ${DOT_STRETCH_MS}ms`;
+};
+
 /**
  * 소개 문구 한 장. 같은 격자 칸에 여러 장을 겹쳐 그립니다.
  * 실제로 읽히는 한 장만 h1을 쓰고, 겹쳐 둔 사본은 제목을 p로 그립니다.
@@ -75,6 +96,9 @@ export default function LoginPage() {
   // 처음 들어올 때는 아래에서 올라오고, 한 번이라도 넘어간 뒤로는 옆에서 들어옵니다.
   // 들어온 뒤에 이 값으로 클래스가 바뀌면 애니메이션이 다시 돌아서 따로 둡니다.
   const [hasSlid, setHasSlid] = useState(false);
+  // 주황 막대의 어느 끝이 먼저 갈지 정합니다.
+  const [slideDirection, setSlideDirection] =
+    useState<SlideDirection>("forward");
 
   useEffect(() => {
     let isMounted = true;
@@ -115,9 +139,12 @@ export default function LoginPage() {
     if (isChecking) return;
 
     const timer = window.setTimeout(() => {
-      setExitingIndex(slideIndex);
+      const next = (slideIndex + 1) % SLIDES.length;
+      // 이미 사라지는 중인 문구가 있으면 그대로 마저 사라지게 둡니다.
+      setExitingIndex((exiting) => exiting ?? slideIndex);
       setHasSlid(true);
-      setSlideIndex((slideIndex + 1) % SLIDES.length);
+      setSlideDirection(next > slideIndex ? "forward" : "backward");
+      setSlideIndex(next);
     }, SLIDE_INTERVAL);
 
     return () => window.clearTimeout(timer);
@@ -126,8 +153,9 @@ export default function LoginPage() {
   const goToSlide = (index: number) => {
     // 지금 보고 있는 점이면 넘기지 않고 타이머만 다시 셉니다.
     if (index !== slideIndex) {
-      setExitingIndex(slideIndex);
+      setExitingIndex((exiting) => exiting ?? slideIndex);
       setHasSlid(true);
+      setSlideDirection(index > slideIndex ? "forward" : "backward");
       setSlideIndex(index);
     }
     setSlideCycle((cycle) => cycle + 1);
@@ -189,7 +217,8 @@ export default function LoginPage() {
               />
             )}
 
-            {/* key가 바뀌면 등장 애니메이션이 다시 돕니다. */}
+            {/* key가 바뀌면 등장 애니메이션이 다시 돕니다. 넘어갈 때는 앞 문구가
+              다 사라진 뒤에 나타나도록 시작을 늦춰 두 문구가 함께 보이지 않습니다. */}
             <SlideText
               key={slideIndex}
               slide={slide}
@@ -198,7 +227,17 @@ export default function LoginPage() {
             />
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="relative flex items-center gap-2">
+            {/* 주황 막대는 점들 위에 따로 얹어서, 왼쪽 끝과 오른쪽 끝을 따로 움직입니다. */}
+            <span
+              aria-hidden="true"
+              className="slide-indicator pointer-events-none absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-main"
+              style={{
+                left: DOT_STEP * slideIndex,
+                right: DOT_STEP * (SLIDES.length - 1 - slideIndex),
+                transition: getDotTransition(slideDirection),
+              }}
+            />
             {SLIDES.map((item, index) => (
               <button
                 key={item.title}
@@ -208,14 +247,12 @@ export default function LoginPage() {
                 aria-current={index === slideIndex}
                 className="focusable group flex h-4 items-center"
               >
-                {/* 점마다 같은 요소라서, 넓이와 색이 바뀌는 동안 앞 막대는 줄고 다음 막대는
-                  늘어나 주황 막대가 옆으로 옮겨 가는 것처럼 보입니다. 모션을 줄이면
-                  전역 규칙에 따라 바로 바뀝니다. */}
+                {/* 현재 칸은 주황 막대가 덮을 자리만 비워 둡니다. */}
                 <span
-                  className={`block h-1.5 rounded-full transition-[width,background-color] duration-500 ease-in-out ${
+                  className={`block h-1.5 rounded-full ${
                     index === slideIndex
-                      ? "w-10 bg-main"
-                      : "w-1.5 bg-gray-900/20 group-hover:bg-gray-900/40"
+                      ? "w-10"
+                      : "w-1.5 bg-gray-900/20 transition-colors group-hover:bg-gray-900/40"
                   }`}
                 />
               </button>
