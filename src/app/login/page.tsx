@@ -3,18 +3,22 @@
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import useAuthStore from "@/stores/authStore";
 import { get } from "@/shared/api";
 import { authUrl, authUrls } from "@/shared/api/apiUrls";
 import { getOAuthRedirectUri } from "@/shared/lib/getOAuthRedirectUri";
+import { getApiErrorMessage } from "@/shared/lib/getApiErrorMessage";
+import { SOCIAL_PROVIDER_PATH } from "@/constants/auth";
 import DataGSM from "@/assets/svg/DataGSM";
 import Google from "@/assets/svg/Google";
 import Kakao from "@/assets/svg/Kakao";
 import SocialSignupForm from "@/components/auth/SocialSignupForm";
 import SignupStatusCard from "@/components/auth/SignupStatusCard";
+import { takeSocialSignInResult, useSocialSignup } from "@/entities/auth";
 import type {
   SocialProvider,
-  SocialSignupReqType,
+  SocialSignupFormType,
   SignupUserType,
   UserInfoType,
 } from "@/entities/auth";
@@ -45,21 +49,14 @@ const SLIDE_INTERVAL = 5000;
  */
 type LoginView = "login" | "signup" | "pending" | "rejected";
 
-// 서버 연동 전이라 대기·거절 화면을 볼 방법이 없어, 개발 서버에서만
-// /login?view=pending 처럼 바로 열어 볼 수 있게 둡니다.
-// 카카오 가입 폼은 /login?view=signup&provider=kakao 로 엽니다.
+// 실제 Google·카카오 계정 없이도 가입·대기·거절 화면을 볼 수 있게, 개발 서버에서만
+// /login?view=pending 처럼 바로 열어 볼 수 있게 둡니다. 이때 가입 신청은 서버로 보내지 않습니다.
 const PREVIEW_VIEWS: LoginView[] = ["signup", "pending", "rejected"];
 
 const getPreviewView = (): LoginView | null => {
   if (process.env.NODE_ENV !== "development") return null;
   const view = new URLSearchParams(window.location.search).get("view");
   return PREVIEW_VIEWS.find((item) => item === view) ?? null;
-};
-
-const getPreviewProvider = (): SocialProvider | null => {
-  if (process.env.NODE_ENV !== "development") return null;
-  const provider = new URLSearchParams(window.location.search).get("provider");
-  return provider?.toLowerCase() === "kakao" ? "KAKAO" : null;
 };
 
 const formatToday = () => {
@@ -74,8 +71,10 @@ export default function LoginPage() {
   const [isChecking, setIsChecking] = useState(true);
   const [slideIndex, setSlideIndex] = useState(0);
   const [view, setView] = useState<LoginView>("login");
-  const [signupProvider, setSignupProvider] =
-    useState<SocialProvider>("GOOGLE");
+  // Google·카카오 콜백이 넘겨준 가입 토큰과, 가입 폼·거절 화면에 채울 값
+  const [signupToken, setSignupToken] = useState<string | null>(null);
+  const [suggestedName, setSuggestedName] = useState("");
+  const [rejectionReason, setRejectionReason] = useState("");
   const [signupInfo, setSignupInfo] = useState<{
     name: string;
     userType: SignupUserType;
@@ -93,10 +92,23 @@ export default function LoginPage() {
 
       if (!token) {
         if (isMounted) {
-          const previewView = getPreviewView();
-          if (previewView) setView(previewView);
-          const previewProvider = getPreviewProvider();
-          if (previewProvider) setSignupProvider(previewProvider);
+          // Google·카카오 콜백에서 가입 신청·대기·거절로 돌아온 경우 그 화면을 이어서 보여 줍니다.
+          const result = takeSocialSignInResult();
+          if (result) {
+            setSignupToken(result.signupToken);
+            setSuggestedName(result.suggestedName ?? "");
+            setRejectionReason(result.rejectionReason ?? "");
+            setView(
+              result.status === "PENDING"
+                ? "pending"
+                : result.status === "REJECTED"
+                  ? "rejected"
+                  : "signup",
+            );
+          } else {
+            const previewView = getPreviewView();
+            if (previewView) setView(previewView);
+          }
           setIsChecking(false);
         }
         return;
@@ -138,25 +150,72 @@ export default function LoginPage() {
     window.location.href = authUrls.dgStart(getOAuthRedirectUri());
   }, []);
 
-  // TODO: Google·카카오 OAuth API가 생기면 인증 시작 주소로 보내고, 콜백에서 가입 상태에
-  // 따라 view를 정합니다. 지금은 화면 확인용으로 첫 로그인(가입 정보 입력)으로 넘깁니다.
+  // 콜백 주소(/callback/google, /callback/kakao)는 백엔드 허용 목록과 각 콘솔에 등록돼 있어야 합니다.
   const handleSocialLogin = useCallback((provider: SocialProvider) => {
-    setSignupProvider(provider);
-    setView("signup");
+    const path = SOCIAL_PROVIDER_PATH[provider];
+    window.location.href = authUrls.socialStart(
+      path,
+      getOAuthRedirectUri(`/callback/${path}`),
+    );
   }, []);
 
-  // TODO: 가입 신청 API가 생기면 요청을 보낸 뒤 대기 화면으로 넘깁니다.
-  const handleSignup = useCallback((data: SocialSignupReqType) => {
+  const resetSignup = useCallback(() => {
+    setSignupInfo(null);
+    setSignupToken(null);
+    setSuggestedName("");
+    setRejectionReason("");
+  }, []);
+
+  const showPending = useCallback((data: SocialSignupFormType) => {
     setSignupInfo({ ...data, requestedAtText: formatToday() });
+    setSignupToken(null);
     setView("pending");
+  }, []);
+
+  const { mutate: signup, isPending: isSigningUp } = useSocialSignup({
+    onSuccess: (_, variables) => showPending(variables),
+    onError: (error) => {
+      toast.error(
+        getApiErrorMessage(error, {
+          preferServerMessage: true,
+          statusMessages: {
+            400: "가입 정보를 다시 확인해 주세요.",
+            401: "가입 신청 시간이 지났어요. 다시 로그인해 주세요.",
+            409: "이미 승인된 계정이에요. 다시 로그인해 주세요.",
+          },
+        }),
+      );
+      // 가입 토큰이 만료됐거나 이미 승인된 계정은 다시 로그인해야 이어 갈 수 있습니다.
+      const status = (error as { response?: { status?: number } }).response
+        ?.status;
+      if (status === 401 || status === 409) {
+        resetSignup();
+        setView("login");
+      }
+    },
+  });
+
+  const handleSignup = useCallback(
+    (data: SocialSignupFormType) => {
+      // 개발 서버 미리보기처럼 가입 토큰이 없으면 서버에 보내지 않고 대기 화면만 보여 줍니다.
+      if (!signupToken) {
+        showPending(data);
+        return;
+      }
+      signup({ ...data, signupToken });
+    },
+    [signupToken, signup, showPending],
+  );
+
+  const handleReapply = useCallback(() => {
+    setView("signup");
   }, []);
 
   const handleSwitchAccount = useCallback(() => {
     clearAuth();
-    setSignupInfo(null);
-    setSignupProvider("GOOGLE");
+    resetSignup();
     setView("login");
-  }, [clearAuth]);
+  }, [clearAuth, resetSignup]);
 
   if (isChecking) {
     return null;
@@ -228,8 +287,9 @@ export default function LoginPage() {
         <section className="animate-rise flex w-full max-w-[400px] flex-col gap-7 rounded-3xl bg-surface p-8 shadow-e3 lg:justify-self-end">
           {view === "signup" ? (
             <SocialSignupForm
-              provider={signupProvider}
+              defaultName={suggestedName}
               onSubmit={handleSignup}
+              isPending={isSigningUp}
             />
           ) : view === "pending" || view === "rejected" ? (
             <SignupStatusCard
@@ -237,6 +297,8 @@ export default function LoginPage() {
               name={signupInfo?.name}
               userType={signupInfo?.userType}
               requestedAtText={signupInfo?.requestedAtText}
+              rejectionReason={rejectionReason}
+              onReapply={handleReapply}
               onSwitchAccount={handleSwitchAccount}
             />
           ) : (
@@ -244,7 +306,7 @@ export default function LoginPage() {
               <div className="flex flex-col gap-2">
                 <h2 className="text-2xl font-bold text-gray-900">로그인</h2>
                 <p className="text-sm leading-relaxed text-gray-600">
-                  학생은 DataGSM, 선생님과 외부인은
+                  학생은 DataGSM, 선생님과 졸업생은
                   <br />
                   Google·카카오 계정으로 로그인해요.
                 </p>

@@ -31,8 +31,11 @@ function ProfileFact({
 }: {
   icon: React.ReactNode;
   label: string;
-  value: string;
+  /** 선생님·졸업생은 학번이, 카카오 가입자는 이메일도 없어서 그때는 줄을 그리지 않습니다. */
+  value: string | null;
 }) {
+  if (!value) return null;
+
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <span className="text-xs font-medium text-gray-500">{label}</span>
