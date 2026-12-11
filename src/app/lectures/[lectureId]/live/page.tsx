@@ -149,6 +149,15 @@ export default function LectureLivePage() {
 
   if (isLive && !hasSeenLive) setHasSeenLive(true);
 
+  // 송출하지 못한 채 남은 트랙을 끕니다. 끄지 않으면 브라우저의 캠·화면 공유 표시가 계속 켜져 있습니다.
+  const stopPendingTracks = useCallback(() => {
+    pendingTracksRef.current.forEach((track) => track.stop());
+    pendingTracksRef.current = [];
+  }, []);
+
+  // 시작 API가 성공한 뒤 접속이 끝나기 전에 페이지를 떠나면 여기서 정리합니다.
+  useEffect(() => stopPendingTracks, [stopPendingTracks]);
+
   const onConnected = useCallback(async (room: Room, info: LiveTokenType) => {
     if (!info.canPublish) return;
     const pending = pendingTracksRef.current;
@@ -213,6 +222,18 @@ export default function LectureLivePage() {
   useEffect(() => {
     if (state === "ended") void refetchStatus();
   }, [state, refetchStatus]);
+
+  // 토큰 발급(403·409·에러)이나 접속에 실패하면 송출할 곳이 없으므로 확보한 트랙을 끕니다.
+  useEffect(() => {
+    if (
+      state === "forbidden" ||
+      state === "ended" ||
+      state === "error" ||
+      state === "duplicate"
+    ) {
+      stopPendingTracks();
+    }
+  }, [state, stopPendingTracks]);
 
   // 전체 화면은 화면을 덮는 레이어로 직접 깔고, 가능하면 브라우저 전체 화면도 함께 켭니다.
   // 브라우저 전체 화면을 Esc 등으로 빠져나오면 레이어도 같이 걷습니다.
@@ -280,12 +301,7 @@ export default function LectureLivePage() {
       cam: selectedMode !== "SCREEN",
     };
     requestedModeRef.current = selectedMode;
-    startLive(selectedMode, {
-      onError: () => {
-        prepared.forEach((track) => track.stop());
-        pendingTracksRef.current = [];
-      },
-    });
+    startLive(selectedMode, { onError: stopPendingTracks });
   };
 
   const handleToggleMic = async () => {
