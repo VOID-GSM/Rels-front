@@ -44,18 +44,25 @@ export default function LiveStage({
 }: LiveStageProps) {
   const pipBox = showPip && (
     <div
-      className={`absolute right-4 overflow-hidden rounded-xl bg-gray-600 shadow-e3 ${
-        isFullscreen ? "bottom-20 w-[22%] max-w-[320px]" : "bottom-4 w-[22%]"
-      } aspect-[4/3]`}
+      className={`absolute aspect-[4/3] w-[22%] overflow-hidden rounded-xl bg-gray-600 shadow-e3 ${
+        isFullscreen ? "right-8 bottom-12 max-w-[360px]" : "right-4 bottom-4"
+      }`}
     >
       {pip ? (
         <LiveTrackView track={pip} className="h-full w-full object-cover" />
       ) : (
         <div className="flex h-full w-full items-center justify-center text-gray-300">
-          <Person width={28} height={28} />
+          <Person
+            width={isFullscreen ? 36 : 28}
+            height={isFullscreen ? 36 : 28}
+          />
         </div>
       )}
-      <span className="absolute bottom-2 left-2.5 text-[10px] font-medium text-gray-200">
+      <span
+        className={`absolute left-2.5 font-medium text-gray-200 ${
+          isFullscreen ? "bottom-2.5 text-[11px]" : "bottom-2 text-[10px]"
+        }`}
+      >
         캠
       </span>
     </div>
@@ -95,7 +102,7 @@ export default function LiveStage({
 
         {topRight && (
           <div
-            className={`absolute right-4 ${isFullscreen ? "top-16" : "top-4"}`}
+            className={`absolute ${isFullscreen ? "top-20 right-8" : "top-4 right-4"}`}
           >
             {topRight}
           </div>
@@ -110,13 +117,13 @@ export default function LiveStage({
         {pipBox}
 
         {isFullscreen && header && (
-          <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-gray-900/90 to-transparent px-6 pt-4 pb-10">
+          <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-gray-900/95 via-gray-900/60 to-transparent px-8 pt-5 pb-12">
             {header}
           </div>
         )}
 
         {isFullscreen && footer && (
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-gray-900/90 to-transparent px-6 pt-10 pb-4">
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-gray-900/95 via-gray-900/60 to-transparent px-8 pt-14 pb-6">
             {footer}
           </div>
         )}

@@ -18,7 +18,10 @@ import Spinner from "@/components/common/Spinner";
 import LiveStage from "@/components/lecture/live/LiveStage";
 import LiveControls from "@/components/lecture/live/LiveControls";
 import LiveWarning from "@/components/lecture/live/LiveWarning";
-import LiveBadge from "@/components/lecture/live/LiveBadge";
+import {
+  LiveOverlayFooter,
+  LiveOverlayHeader,
+} from "@/components/lecture/live/LiveOverlayBars";
 import LiveTrackView from "@/components/lecture/live/LiveTrackView";
 import Volume from "@/assets/svg/Volume";
 import {
@@ -204,12 +207,23 @@ export default function LectureLivePage() {
     if (state === "ended") void refetchStatus();
   }, [state, refetchStatus]);
 
+  // 전체 화면은 화면을 덮는 레이어로 직접 깔고, 가능하면 브라우저 전체 화면도 함께 켭니다.
+  // 브라우저 전체 화면을 Esc 등으로 빠져나오면 레이어도 같이 걷습니다.
   useEffect(() => {
-    const handleChange = () =>
-      setIsFullscreen(document.fullscreenElement === stageRef.current);
+    if (!isFullscreen) return;
+    const handleChange = () => {
+      if (!document.fullscreenElement) setIsFullscreen(false);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsFullscreen(false);
+    };
     document.addEventListener("fullscreenchange", handleChange);
-    return () => document.removeEventListener("fullscreenchange", handleChange);
-  }, []);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("fullscreenchange", handleChange);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isFullscreen]);
 
   const local = canPublish ? room?.localParticipant : undefined;
   const isMicOn = local?.isMicrophoneEnabled ?? false;
@@ -294,12 +308,25 @@ export default function LectureLivePage() {
     refreshTracks();
   };
 
+  const exitFullscreen = () => {
+    setIsFullscreen(false);
+    if (document.fullscreenElement) void document.exitFullscreen();
+  };
+
   const handleToggleFullscreen = () => {
-    if (document.fullscreenElement) {
-      void document.exitFullscreen();
-    } else {
-      void stageRef.current?.requestFullscreen();
+    if (isFullscreen) {
+      exitFullscreen();
+      return;
     }
+    setIsFullscreen(true);
+    // iOS Safari처럼 요소 전체 화면을 못 쓰면 레이어만으로 화면을 채웁니다.
+    stageRef.current?.requestFullscreen?.().catch(() => undefined);
+  };
+
+  // 확인 창은 전체 화면 밖에 뜨므로, 전체 화면을 먼저 풀고 띄웁니다.
+  const handleEndClick = () => {
+    if (isFullscreen) exitFullscreen();
+    setShowEndModal(true);
   };
 
   if (isNaN(lectureId)) return notFound();
@@ -446,42 +473,24 @@ export default function LectureLivePage() {
   const endingSoonText = "10분 후 방송이 자동으로 끝나요.";
 
   const fullscreenHeader = (
-    <div className="flex items-start justify-between gap-4">
-      <div className="flex min-w-0 flex-col gap-2">
-        <div className="flex min-w-0 items-center gap-2.5">
-          {isLive && <LiveBadge />}
-          <p className="truncate text-sm font-bold text-white">{lecture.title}</p>
-          <p className="shrink-0 text-xs text-gray-400">{speakerText}</p>
-        </div>
-        {status?.endingSoon && (
-          <p className="w-fit rounded-full bg-main px-3 py-1 text-xs font-semibold text-gray-900">
-            {endingSoonText}
-          </p>
-        )}
-      </div>
-      {isLive && (
-        <p className="tnum shrink-0 text-xs text-gray-300">
-          시청 {viewerCount}명 · <span className="text-main">{elapsedText}</span>
-        </p>
-      )}
-    </div>
+    <LiveOverlayHeader
+      isLive={isLive}
+      title={lecture.title}
+      speakerText={speakerText}
+      viewerCount={viewerCount}
+      elapsedText={elapsedText}
+      endingSoonText={status?.endingSoon ? endingSoonText : undefined}
+    />
   );
 
   const fullscreenFooter = (
-    <div className="flex items-end justify-between gap-4">
-      <div className="flex flex-col gap-1">
-        {main && <span className="text-[11px] text-gray-400">{mainLabel}</span>}
-        <LiveWarning overlay />
-      </div>
-      <LiveControls
-        overlay
-        isFullscreen
-        onToggleFullscreen={handleToggleFullscreen}
-        publisher={publisherControls}
-        onEnd={canEnd ? () => setShowEndModal(true) : undefined}
-        isEnding={isEnding}
-      />
-    </div>
+    <LiveOverlayFooter
+      mainLabel={main ? mainLabel : undefined}
+      onToggleFullscreen={handleToggleFullscreen}
+      publisher={publisherControls}
+      onEnd={canEnd ? handleEndClick : undefined}
+      isEnding={isEnding}
+    />
   );
 
   const soundButton =
@@ -508,7 +517,10 @@ export default function LectureLivePage() {
             </p>
           )}
 
-          <div ref={stageRef} className={isFullscreen ? "h-full w-full" : "mt-4"}>
+          <div
+            ref={stageRef}
+            className={isFullscreen ? "fixed inset-0 z-[60] bg-gray-900" : "mt-4"}
+          >
             <LiveStage
               isFullscreen={isFullscreen}
               isLive={isLive}
@@ -534,7 +546,7 @@ export default function LectureLivePage() {
                 isFullscreen={false}
                 onToggleFullscreen={handleToggleFullscreen}
                 publisher={publisherControls}
-                onEnd={canEnd ? () => setShowEndModal(true) : undefined}
+                onEnd={canEnd ? handleEndClick : undefined}
                 isEnding={isEnding}
               />
             </div>

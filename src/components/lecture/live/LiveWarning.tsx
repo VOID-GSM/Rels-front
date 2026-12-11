@@ -6,7 +6,7 @@ export const LIVE_CAPTURE_WARNING = "강연자의 동의 없는 캡처나 녹화
 export default function LiveWarning({ overlay = false }: { overlay?: boolean }) {
   if (overlay) {
     return (
-      <p className="flex items-center gap-1.5 text-xs font-semibold text-error">
+      <p className="flex items-center gap-1.5 text-[13px] font-semibold text-error">
         <Warning />
         {LIVE_CAPTURE_WARNING}
       </p>

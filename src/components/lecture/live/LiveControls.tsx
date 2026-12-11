@@ -32,15 +32,20 @@ export default function LiveControls({
   onEnd,
   isEnding = false,
 }: LiveControlsProps) {
+  // 전체 화면 버튼은 영상 위에 얹히는 어두운 반투명 사각 버튼이고, 조금 더 큽니다.
   const toggleClass = (active: boolean) =>
-    `focusable flex h-9 w-12 cursor-pointer items-center justify-center rounded-lg transition-colors ${
+    `focusable flex cursor-pointer items-center justify-center rounded-lg transition-colors ${
       overlay
-        ? active
-          ? "bg-gray-700/90 text-white hover:bg-gray-600"
-          : "bg-gray-800/80 text-gray-400 hover:text-white"
-        : active
-          ? "bg-gray-100 text-gray-900 hover:bg-gray-200"
-          : "bg-gray-100 text-gray-500 hover:bg-gray-200"
+        ? `h-11 w-16 backdrop-blur-sm ${
+            active
+              ? "bg-gray-700/70 text-white hover:bg-gray-600/80"
+              : "bg-gray-800/70 text-gray-400 hover:text-white"
+          }`
+        : `h-9 w-12 ${
+            active
+              ? "bg-gray-100 text-gray-900 hover:bg-gray-200"
+              : "bg-gray-100 text-gray-500 hover:bg-gray-200"
+          }`
     }`;
 
   const tools = (
@@ -94,7 +99,9 @@ export default function LiveControls({
       type="button"
       onClick={onEnd}
       disabled={isEnding}
-      className="focusable flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-error px-4 text-xs font-bold text-white transition-[box-shadow,opacity] hover:shadow-e2 disabled:cursor-not-allowed disabled:opacity-55"
+      className={`focusable flex cursor-pointer items-center gap-1.5 rounded-lg bg-error font-bold text-white transition-[box-shadow,opacity] hover:shadow-e2 disabled:cursor-not-allowed disabled:opacity-55 ${
+        overlay ? "h-11 px-5 text-sm" : "h-9 px-4 text-xs"
+      }`}
     >
       <Stop />
       {isEnding ? "종료하는 중" : "방송 종료"}
@@ -104,7 +111,7 @@ export default function LiveControls({
   // 전체 화면에서는 오른쪽 아래에 모두 모으고, 보통 화면에서는 도구를 왼쪽·종료를 오른쪽에 둡니다.
   if (overlay) {
     return (
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2.5">
         {tools}
         {endButton}
       </div>
