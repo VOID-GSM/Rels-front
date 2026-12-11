@@ -98,6 +98,9 @@ export const useLiveRoom = (
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const roomRef = useRef<Room | null>(null);
+  // 접속 시도 번호. leave()나 새 connect()가 올리면, 그 전에 시작한 connect()는 await가 끝난 뒤
+  // 자기 번호가 최신이 아님을 보고 멈춥니다(페이지를 떠난 뒤 늦게 접속하거나 두 번 접속하지 않게).
+  const sessionRef = useRef(0);
   const attemptRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onConnectedRef = useRef(onConnected);
@@ -108,6 +111,7 @@ export const useLiveRoom = (
   const connectRef = useRef<() => Promise<void>>(async () => {});
 
   const leave = useCallback(() => {
+    sessionRef.current += 1;
     if (timerRef.current) clearTimeout(timerRef.current);
     const current = roomRef.current;
     roomRef.current = null;
@@ -131,10 +135,14 @@ export const useLiveRoom = (
 
   // 첫 await 전에는 state를 건드리지 않습니다. 상태 전환은 부르는 쪽이 정합니다.
   const connect = useCallback(async () => {
+    const session = ++sessionRef.current;
+    const isStale = () => session !== sessionRef.current;
+
     let info: LiveTokenType;
     try {
       info = await issueLiveToken(lectureId);
     } catch (error) {
+      if (isStale()) return;
       const status = axios.isAxiosError(error)
         ? error.response?.status
         : undefined;
@@ -147,6 +155,7 @@ export const useLiveRoom = (
       }
       return;
     }
+    if (isStale()) return;
 
     const next = new Room({ adaptiveStream: true, dynacast: true });
     roomRef.current = next;
@@ -201,13 +210,14 @@ export const useLiveRoom = (
     try {
       await next.connect(info.url, info.token);
     } catch {
-      if (roomRef.current !== next) return;
+      if (isStale() || roomRef.current !== next) return;
       roomRef.current = null;
       setState("error");
       setErrorMessage("방송에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
       return;
     }
-    if (roomRef.current !== next) {
+    if (isStale() || roomRef.current !== next) {
+      next.removeAllListeners();
       next.disconnect();
       return;
     }
