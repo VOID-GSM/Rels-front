@@ -77,7 +77,10 @@ const countViewers = (room: Room) => {
 interface UseLiveRoomOptions {
   /** true인 동안 방에 들어가 있습니다. 방송이 꺼지면 false로 바꿔 나옵니다. */
   enabled: boolean;
-  /** 접속이 끝난 직후 부릅니다. 연사는 여기서 미리 만든 트랙을 송출합니다. */
+  /**
+   * 접속이 끝난 직후 부릅니다. 연사는 여기서 미리 만든 트랙을 송출합니다.
+   * 실패 안내와 트랙 정리는 이 함수가 맡습니다. 던진 에러는 무시하고 화면만 갱신합니다.
+   */
   onConnected?: (room: Room, info: LiveTokenType) => void | Promise<void>;
 }
 
@@ -228,8 +231,14 @@ export const useLiveRoom = (
     setCanPublish(info.canPublish);
     setCanPlaybackAudio(next.canPlaybackAudio);
     setState("connected");
-    await onConnectedRef.current?.(next, info);
-    refresh();
+    try {
+      await onConnectedRef.current?.(next, info);
+    } catch {
+      // 송출 실패 안내와 남은 트랙 정리는 onConnected를 넘긴 쪽이 맡습니다.
+      // 여기서는 처리되지 않은 에러로 남지 않게만 받습니다.
+    } finally {
+      refresh();
+    }
   }, [lectureId]);
 
   useEffect(() => {

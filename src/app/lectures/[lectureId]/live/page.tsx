@@ -154,8 +154,15 @@ export default function LectureLivePage() {
     const pending = pendingTracksRef.current;
     pendingTracksRef.current = [];
     if (pending.length > 0) {
-      for (const track of pending) {
-        await room.localParticipant.publishTrack(track);
+      for (const [index, track] of pending.entries()) {
+        try {
+          await room.localParticipant.publishTrack(track);
+        } catch {
+          // 이미 올라간 트랙은 그대로 송출하고, 못 올린 트랙은 꺼서 캠·화면 공유 표시를 끕니다.
+          pending.slice(index).forEach((rest) => rest.stop());
+          toast.error("캠이나 화면 공유를 내보내지 못했어요. 아래 버튼으로 다시 켜 주세요.");
+          return;
+        }
       }
       return;
     }
