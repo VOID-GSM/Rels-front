@@ -197,14 +197,21 @@ export default function LoginPage() {
 
   const handleSignup = useCallback(
     (data: SocialSignupFormType) => {
-      // 개발 서버 미리보기처럼 가입 토큰이 없으면 서버에 보내지 않고 대기 화면만 보여 줍니다.
       if (!signupToken) {
-        showPending(data);
+        // 개발 서버 미리보기(?view=signup)에서만 서버에 보내지 않고 대기 화면을 보여 줍니다.
+        if (process.env.NODE_ENV === "development") {
+          showPending(data);
+          return;
+        }
+        // 운영에서 토큰이 없으면 신청할 수 없으므로 다시 로그인하게 합니다.
+        toast.error("가입 신청 시간이 지났어요. 다시 로그인해 주세요.");
+        resetSignup();
+        setView("login");
         return;
       }
       signup({ ...data, signupToken });
     },
-    [signupToken, signup, showPending],
+    [signupToken, signup, showPending, resetSignup],
   );
 
   const handleReapply = useCallback(() => {
