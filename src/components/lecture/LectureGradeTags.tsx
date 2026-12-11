@@ -11,11 +11,15 @@ export interface LectureGradeTagsProps {
 /** 카드에서 이름까지 보여 줄 태그 수. 나머지는 "+N"으로 줄입니다. */
 const CARD_VISIBLE_TAG_COUNT = 2;
 
-/** ["3", "2"] → "2·3학년", 셋 다면 "전 학년". 고른 학년이 없으면 빈 문자열. */
+/**
+ * ["3", "2"] → "2·3학년". 셋 다 골랐거나 하나도 고르지 않았으면 "전 학년"입니다.
+ * 백엔드는 중점 학년이 비어 있으면 전체 학년으로 봅니다.
+ */
 export const formatFocusGrades = (focusGrades?: GradeKey[]) => {
   const sorted = GRADE_KEYS.filter((grade) => focusGrades?.includes(grade));
-  if (sorted.length === 0) return "";
-  if (sorted.length === GRADE_KEYS.length) return "전 학년";
+  if (sorted.length === 0 || sorted.length === GRADE_KEYS.length) {
+    return "전 학년";
+  }
 
   return `${sorted.join("·")}학년`;
 };
@@ -27,10 +31,8 @@ export default function LectureGradeTags({
   className = "",
 }: LectureGradeTagsProps) {
   const gradeText = formatFocusGrades(focusGrades);
-  const isAllGrades = GRADE_KEYS.every((grade) => focusGrades?.includes(grade));
+  const isAllGrades = gradeText === "전 학년";
   const tagList = tags ?? [];
-
-  if (!gradeText && tagList.length === 0) return null;
 
   if (variant === "card") {
     const visibleTags = tagList.slice(0, CARD_VISIBLE_TAG_COUNT);
@@ -54,12 +56,10 @@ export default function LectureGradeTags({
 
   return (
     <ul className={`flex flex-wrap gap-1.5 ${className}`}>
-      {gradeText && (
-        <li className="rounded-lg bg-main-soft px-2.5 py-1 text-xs font-semibold text-main-strong">
-          {/* 세 학년이 모두 중점이면 "중점"이 어색해서 대상으로 씁니다. */}
-          {gradeText} {isAllGrades ? "대상" : "중점"}
-        </li>
-      )}
+      <li className="rounded-lg bg-main-soft px-2.5 py-1 text-xs font-semibold text-main-strong">
+        {/* 전 학년이면 "중점"이 어색해서 대상으로 씁니다. */}
+        {gradeText} {isAllGrades ? "대상" : "중점"}
+      </li>
       {tagList.map((tag, index) => (
         <li
           key={`${index}-${tag}`}

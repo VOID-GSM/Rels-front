@@ -48,7 +48,8 @@ export default function FocusGradeToggle({
         })}
       </div>
       <p className="text-xs text-gray-500">
-        표시만 되고, 신청은 모든 학년이 할 수 있습니다.
+        고르지 않으면 전 학년 대상으로 표시됩니다. 표시만 되고, 신청은 모든
+        학년이 할 수 있습니다.
       </p>
     </div>
   );
