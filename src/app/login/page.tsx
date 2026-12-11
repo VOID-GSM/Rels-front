@@ -7,6 +7,7 @@ import useAuthStore from "@/stores/authStore";
 import { get } from "@/shared/api";
 import { authUrl, authUrls } from "@/shared/api/apiUrls";
 import { getOAuthRedirectUri } from "@/shared/lib/getOAuthRedirectUri";
+import DataGSM from "@/assets/svg/DataGSM";
 import Google from "@/assets/svg/Google";
 import Kakao from "@/assets/svg/Kakao";
 import SocialSignupForm from "@/components/auth/SocialSignupForm";
@@ -255,19 +256,7 @@ export default function LoginPage() {
                   onClick={handleLogin}
                   className="focusable flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-main text-sm font-semibold text-gray-900 transition-[box-shadow,transform] duration-200 hover:-translate-y-px hover:shadow-e2"
                 >
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 14 14"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M0 0V14H10V12H12V10H14V4H12V2H10V0H0ZM4 2H8V4H10V10H8V12H4V2Z"
-                      fill="currentColor"
-                    />
-                  </svg>
+                  <DataGSM />
                   DataGSM 계정으로 로그인
                 </button>
 
