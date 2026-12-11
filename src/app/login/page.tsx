@@ -1,8 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useState } from "react";
-import type { HTMLAttributes } from "react";
+import { type HTMLAttributes, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import useAuthStore from "@/stores/authStore";
 import { get } from "@/shared/api";
@@ -62,11 +61,7 @@ function SlideText({
   isHeading = false,
   className = "",
   ...rest
-}: {
-  slide: Slide;
-  isHeading?: boolean;
-  className?: string;
-} & Omit<HTMLAttributes<HTMLDivElement>, "className">) {
+}: { slide: Slide; isHeading?: boolean } & HTMLAttributes<HTMLDivElement>) {
   const Title = isHeading ? "h1" : "p";
 
   return (
