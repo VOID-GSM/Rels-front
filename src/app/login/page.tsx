@@ -190,8 +190,8 @@ export default function LoginPage() {
           </div>
 
           {/* 모든 장을 한 격자 칸에 겹칩니다. 보이지 않는 사본들이 화면 너비와
-            상관없이 가장 긴 문구의 높이를 잡아 둬서, 나가는 문구와 들어오는 문구가
-            겹치는 동안에도 아래 점 줄을 밀거나 덮지 않습니다. */}
+            상관없이 가장 긴 문구의 높이를 잡아 둬서, 문구가 넘어가는
+            동안에도 아래 점 줄을 밀거나 덮지 않습니다. */}
           <div className="grid lg:min-h-[11rem]">
             {SLIDES.map((item) => (
               <SlideText
