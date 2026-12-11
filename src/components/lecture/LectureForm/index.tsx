@@ -6,12 +6,16 @@ import MarkdownTextArea from "@/components/common/MarkdownTextArea";
 import TimeField from "@/components/common/TimeField";
 import DateTimeField from "@/components/common/DateTimeField";
 import SpeakerPicker from "@/components/lecture/SpeakerPicker";
+import FocusGradeToggle from "@/components/lecture/FocusGradeToggle";
+import TagInput from "@/components/lecture/TagInput";
 import FormSection, { FormActions } from "@/components/layout/FormSection";
 import { useLectureForm } from "./useLectureForm";
 import { ENROLLMENT_OPEN_TIME } from "@/shared/lib/enrollmentWindow";
 import {
   LECTURE_TITLE_MAX_LENGTH as TITLE_MAX_LENGTH,
   LECTURE_DESCRIPTION_MAX_LENGTH as DESCRIPTION_MAX_LENGTH,
+  LECTURE_TAG_MAX_COUNT,
+  LECTURE_TAG_MAX_LENGTH,
 } from "@/constants/lecture";
 import type { LectureFormValues, LectureFormData } from "./types";
 
@@ -76,6 +80,8 @@ export default function LectureForm({
     useCustomOpenAt,
     applicationOpenAt,
     speakers,
+    focusGrades,
+    tags,
   } = values;
 
   const {
@@ -92,6 +98,9 @@ export default function LectureForm({
     setUseCustomOpenAt,
     setApplicationOpenAt,
     setSpeakers,
+    toggleFocusGrade,
+    addTag,
+    removeTag,
   } = setters;
 
   const handleSubmit = () => {
@@ -133,6 +142,18 @@ export default function LectureForm({
             clearError("description");
           }}
           error={errors.description}
+        />
+
+        {/* 둘 다 표시용 선택 항목입니다. 백엔드 필드가 생기기 전까지 요청에는 넣지 않습니다. */}
+        <FocusGradeToggle value={focusGrades} onToggle={toggleFocusGrade} />
+
+        <TagInput
+          tags={tags}
+          onAdd={addTag}
+          onRemove={removeTag}
+          maxCount={LECTURE_TAG_MAX_COUNT}
+          maxLength={LECTURE_TAG_MAX_LENGTH}
+          helperText={`태그 하나에 ${LECTURE_TAG_MAX_LENGTH}자까지, ${LECTURE_TAG_MAX_COUNT}개까지 넣을 수 있습니다.`}
         />
 
         <SpeakerPicker

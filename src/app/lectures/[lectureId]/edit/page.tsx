@@ -69,6 +69,9 @@ function EditForm({ lecture }: { lecture: LectureType }) {
             speakers: (lecture.speakers ?? []).filter(
               (speaker) => speaker.userId !== lecture.creatorId,
             ),
+            // 미리보기 예시 값은 넣지 않습니다. 서버 값만 폼에 채웁니다.
+            focusGrades: lecture.focusGrades ?? [],
+            tags: lecture.tags ?? [],
           }}
           onSubmit={handleSubmit}
           isPending={isUpdating}

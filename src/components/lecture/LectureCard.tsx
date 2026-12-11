@@ -2,7 +2,9 @@ import Link from "next/link";
 import Badge from "@/components/common/Badge";
 import type { BadgeVariant } from "@/components/common/Badge";
 import type { LectureApprovalStatusType } from "@/entities/lecture";
+import type { GradeKey } from "@/shared/lib/gradeCapacity";
 import SeatMeter from "./SeatMeter";
+import LectureGradeTags from "./LectureGradeTags";
 
 interface LectureCardProps {
   title: string;
@@ -13,6 +15,9 @@ interface LectureCardProps {
   waitingCount?: number;
   /** 학생회 승인 전이면 카드를 회색으로 눕히고 상태를 바꿔 답니다. */
   approvalStatus?: LectureApprovalStatusType;
+  /** 표시용 중점 학년. 신청 제한과는 관계없습니다. */
+  focusGrades?: GradeKey[];
+  tags?: string[];
 }
 
 function LectureCardContent({
@@ -23,6 +28,8 @@ function LectureCardContent({
   maxCount,
   waitingCount,
   approvalStatus,
+  focusGrades,
+  tags,
 }: LectureCardProps) {
   // 아직 학생들에게 안 나간 강연은 강연 상태(개설 미정 등)를 말해봐야 의미가
   // 없어서, 배지 자리를 승인 상태로 바꿔 답니다.
@@ -42,6 +49,11 @@ function LectureCardContent({
           <p className="line-clamp-2 break-words text-[17px] font-bold leading-snug text-gray-900">
             {title}
           </p>
+          <LectureGradeTags
+            focusGrades={focusGrades}
+            tags={tags}
+            variant="card"
+          />
         </div>
 
         <div className="flex flex-col gap-1">
