@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useState } from "react";
+import { type HTMLAttributes, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import useAuthStore from "@/stores/authStore";
 import { get } from "@/shared/api";
@@ -29,11 +29,71 @@ const SLIDES = [
 
 const SLIDE_INTERVAL = 5000;
 
+type Slide = (typeof SLIDES)[number];
+
+// 점 하나(w-1.5, 6px)와 간격(gap-2, 8px)을 더한 길이. 아래 점 버튼 클래스와 같아야
+// 주황 막대가 점 위에 정확히 얹힙니다. 현재 칸(w-10)만 넓고 나머지는 점이라,
+// i번째 칸은 왼쪽에서 DOT_STEP × i, 오른쪽에서 DOT_STEP × (남은 점 수) 떨어져 있습니다.
+const DOT_STEP = 6 + 8;
+
+// 막대 끝이 목표를 살짝 지나쳤다가 돌아오는 탄성 곡선입니다.
+const DOT_EASE = "cubic-bezier(0.34, 1.4, 0.64, 1)";
+const DOT_STRETCH_MS = 250;
+
+type SlideDirection = "forward" | "backward";
+
+/**
+ * 물방울처럼 움직이게, 가는 쪽 끝이 먼저 다음 점까지 늘어나고 반대쪽 끝이 뒤따라
+ * 줄어듭니다. 앞으로 가면 오른쪽 끝이, 뒤로 가면(마지막 → 처음 포함) 왼쪽 끝이 먼저 갑니다.
+ */
+const getDotTransition = (direction: SlideDirection) => {
+  const [lead, trail] =
+    direction === "forward" ? ["right", "left"] : ["left", "right"];
+  return `${lead} ${DOT_STRETCH_MS}ms ${DOT_EASE}, ${trail} ${DOT_STRETCH_MS}ms ${DOT_EASE} ${DOT_STRETCH_MS}ms`;
+};
+
+/**
+ * 소개 문구 한 장. 같은 격자 칸에 여러 장을 겹쳐 그립니다.
+ * 실제로 읽히는 한 장만 h1을 쓰고, 겹쳐 둔 사본은 제목을 p로 그립니다.
+ */
+function SlideText({
+  slide,
+  isHeading = false,
+  className = "",
+  ...rest
+}: { slide: Slide; isHeading?: boolean } & HTMLAttributes<HTMLDivElement>) {
+  const Title = isHeading ? "h1" : "p";
+
+  return (
+    <div
+      className={`col-start-1 row-start-1 flex flex-col gap-4 ${className}`}
+      {...rest}
+    >
+      <Title className="text-4xl leading-tight font-bold text-gray-900 lg:text-5xl">
+        {slide.title}
+      </Title>
+      <p className="max-w-[26rem] text-base leading-relaxed text-gray-600">
+        {slide.description}
+      </p>
+    </div>
+  );
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const { initFromSession, clearAuth, setUser } = useAuthStore();
   const [isChecking, setIsChecking] = useState(true);
   const [slideIndex, setSlideIndex] = useState(0);
+  // 같은 점을 다시 눌러도 타이머를 처음부터 다시 세려고 올리는 값입니다.
+  const [slideCycle, setSlideCycle] = useState(0);
+  // 넘어가는 0.5초 동안 왼쪽으로 빠지며 사라지는 직전 문구입니다.
+  const [exitingIndex, setExitingIndex] = useState<number | null>(null);
+  // 처음 들어올 때는 아래에서 올라오고, 한 번이라도 넘어간 뒤로는 옆에서 들어옵니다.
+  // 들어온 뒤에 이 값으로 클래스가 바뀌면 애니메이션이 다시 돌아서 따로 둡니다.
+  const [hasSlid, setHasSlid] = useState(false);
+  // 주황 막대의 어느 끝이 먼저 갈지 정합니다.
+  const [slideDirection, setSlideDirection] =
+    useState<SlideDirection>("forward");
 
   useEffect(() => {
     let isMounted = true;
@@ -68,18 +128,33 @@ export default function LoginPage() {
     };
   }, [initFromSession, clearAuth, setUser, router]);
 
-  // 자동 전환은 장식일 뿐이라 모션을 줄인 사용자에게는 돌리지 않습니다.
+  // 슬라이드가 바뀔 때마다(자동이든 클릭이든) 5초를 처음부터 다시 셉니다.
+  // 모션을 줄인 사용자에게도 똑같이 넘깁니다.
   useEffect(() => {
     if (isChecking) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    const timer = window.setInterval(
-      () => setSlideIndex((index) => (index + 1) % SLIDES.length),
-      SLIDE_INTERVAL,
-    );
+    const timer = window.setTimeout(() => {
+      const next = (slideIndex + 1) % SLIDES.length;
+      // 이미 사라지는 중인 문구가 있으면 그대로 마저 사라지게 둡니다.
+      setExitingIndex((exiting) => exiting ?? slideIndex);
+      setHasSlid(true);
+      setSlideDirection(next > slideIndex ? "forward" : "backward");
+      setSlideIndex(next);
+    }, SLIDE_INTERVAL);
 
-    return () => window.clearInterval(timer);
-  }, [isChecking]);
+    return () => window.clearTimeout(timer);
+  }, [isChecking, slideIndex, slideCycle]);
+
+  const goToSlide = (index: number) => {
+    // 지금 보고 있는 점이면 넘기지 않고 타이머만 다시 셉니다.
+    if (index !== slideIndex) {
+      setExitingIndex((exiting) => exiting ?? slideIndex);
+      setHasSlid(true);
+      setSlideDirection(index > slideIndex ? "forward" : "backward");
+      setSlideIndex(index);
+    }
+    setSlideCycle((cycle) => cycle + 1);
+  };
 
   const handleLogin = useCallback(() => {
     window.location.href = authUrls.dgStart(getOAuthRedirectUri());
@@ -114,39 +189,67 @@ export default function LoginPage() {
             <span className="text-lg font-bold text-gray-900">Rels</span>
           </div>
 
-          {/* key가 바뀌면 등장 애니메이션이 다시 돕니다. */}
-          <div
-            key={slideIndex}
-            className="animate-rise flex flex-col gap-4 lg:min-h-[11rem]"
-          >
-            <h1 className="text-4xl leading-tight font-bold text-gray-900 lg:text-5xl">
-              {slide.title}
-            </h1>
-            <p className="max-w-[26rem] text-base leading-relaxed text-gray-600">
-              {slide.description}
-            </p>
+          {/* 모든 장을 한 격자 칸에 겹칩니다. 보이지 않는 사본들이 화면 너비와
+            상관없이 가장 긴 문구의 높이를 잡아 둬서, 문구가 넘어가는
+            동안에도 아래 점 줄을 밀거나 덮지 않습니다. */}
+          <div className="grid lg:min-h-[11rem]">
+            {SLIDES.map((item) => (
+              <SlideText
+                key={item.title}
+                slide={item}
+                aria-hidden="true"
+                className="invisible"
+              />
+            ))}
+
+            {exitingIndex !== null && (
+              <SlideText
+                key={`exit-${exitingIndex}`}
+                slide={SLIDES[exitingIndex]}
+                aria-hidden="true"
+                className="animate-slide-out"
+                onAnimationEnd={() => setExitingIndex(null)}
+              />
+            )}
+
+            {/* key가 바뀌면 등장 애니메이션이 다시 돕니다. 넘어갈 때는 앞 문구가
+              다 사라진 뒤에 나타나도록 시작을 늦춰 두 문구가 함께 보이지 않습니다. */}
+            <SlideText
+              key={slideIndex}
+              slide={slide}
+              isHeading
+              className={hasSlid ? "animate-slide-in" : "animate-rise"}
+            />
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="relative flex w-fit items-center gap-2">
+            {/* 주황 막대는 점들 위에 따로 얹어서, 왼쪽 끝과 오른쪽 끝을 따로 움직입니다. */}
+            <span
+              aria-hidden="true"
+              className="slide-indicator pointer-events-none absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-main"
+              style={{
+                left: DOT_STEP * slideIndex,
+                right: DOT_STEP * (SLIDES.length - 1 - slideIndex),
+                transition: getDotTransition(slideDirection),
+              }}
+            />
             {SLIDES.map((item, index) => (
               <button
                 key={item.title}
                 type="button"
-                onClick={() => setSlideIndex(index)}
+                onClick={() => goToSlide(index)}
                 aria-label={`${index + 1}번째 소개 보기`}
                 aria-current={index === slideIndex}
                 className="focusable group flex h-4 items-center"
               >
-                {index === slideIndex ? (
-                  <span className="block h-1.5 w-10 overflow-hidden rounded-full bg-gray-900/10">
-                    <span
-                      key={slideIndex}
-                      className="animate-sweep block h-full w-full rounded-full bg-main"
-                    />
-                  </span>
-                ) : (
-                  <span className="block h-1.5 w-1.5 rounded-full bg-gray-900/20 transition-colors group-hover:bg-gray-900/40" />
-                )}
+                {/* 현재 칸은 주황 막대가 덮을 자리만 비워 둡니다. */}
+                <span
+                  className={`block h-1.5 rounded-full ${
+                    index === slideIndex
+                      ? "w-10"
+                      : "w-1.5 bg-gray-900/20 transition-colors group-hover:bg-gray-900/40"
+                  }`}
+                />
               </button>
             ))}
           </div>
