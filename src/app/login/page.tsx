@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { isAxiosError } from "axios";
 import { toast } from "sonner";
 import useAuthStore from "@/stores/authStore";
 import { get } from "@/shared/api";
@@ -188,8 +189,7 @@ export default function LoginPage() {
         }),
       );
       // 가입 토큰이 만료됐거나 이미 승인된 계정은 다시 로그인해야 이어 갈 수 있습니다.
-      const status = (error as { response?: { status?: number } }).response
-        ?.status;
+      const status = isAxiosError(error) ? error.response?.status : undefined;
       if (status === 401 || status === 409) {
         resetSignup();
         setView("login");
