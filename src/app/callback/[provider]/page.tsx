@@ -42,9 +42,15 @@ function SocialCallbackContent() {
     };
 
     const handleCallback = async () => {
-      // 사용자가 Google·카카오 동의 화면에서 취소하면 code 대신 error가 옵니다.
-      if (searchParams.get("error")) {
-        fail("로그인을 취소했습니다.");
+      // 동의 화면에서 취소하면 error=access_denied가 옵니다. 그 밖의 error(invalid_request,
+      // redirect_uri_mismatch 등)는 설정 문제라 취소와 다른 문구로 알립니다.
+      const oauthError = searchParams.get("error");
+      if (oauthError) {
+        fail(
+          oauthError === "access_denied"
+            ? "로그인을 취소했습니다."
+            : "로그인 중 문제가 발생했습니다. 다시 시도해주세요.",
+        );
         return;
       }
 
