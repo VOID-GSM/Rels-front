@@ -27,6 +27,11 @@ export const lectureUrl = {
   getAttendances: (id: number) => `/api/lectures/${id}/attendances`,
   updateAttendances: (id: number) => `/api/lectures/${id}/attendances`,
   getMyEnrollments: () => "/api/lectures/enrollments/me",
+  // 라이브 방송: 상태 조회, 시작(모드 변경), 종료, LiveKit 접속 토큰
+  getLive: (id: number) => `/api/lectures/${id}/live`,
+  startLive: (id: number) => `/api/lectures/${id}/live/start`,
+  endLive: (id: number) => `/api/lectures/${id}/live/end`,
+  issueLiveToken: (id: number) => `/api/lectures/${id}/live/token`,
 } as const;
 
 export const userUrl = {

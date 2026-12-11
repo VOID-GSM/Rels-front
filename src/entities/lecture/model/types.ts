@@ -154,3 +154,34 @@ export interface LectureType {
   tags?: string[];
   createdAt: string;
 }
+
+/** 라이브 송출 방식. 캠만, 화면 공유만, 둘 다. 시청 화면 배치를 정하는 데 씁니다. */
+export type LiveMode = "CAM" | "SCREEN" | "BOTH";
+
+/**
+ * 라이브 상태 (GET /api/lectures/{id}/live).
+ * 시각은 모두 오프셋 없는 한국 시간이라 parseLocalDateTime으로 읽습니다.
+ */
+export interface LiveStatusType {
+  live: boolean;
+  /** 꺼져 있으면 null입니다. */
+  mode: LiveMode | null;
+  /** 꺼져 있으면 null입니다. */
+  startedAt: string | null;
+  /** 켤 수 있는 첫 시각(강연 시작 10분 전). 일정이 없으면 null입니다. */
+  availableFrom: string | null;
+  /** 강연 종료 시각. 이때 서버가 라이브를 끕니다. */
+  endsAt: string | null;
+  /** 자동 종료 10분 전부터 true입니다. */
+  endingSoon: boolean;
+}
+
+/** LiveKit 접속 정보. 유효 시간이 10분이라 들어갈 때마다 새로 받습니다. */
+export interface LiveTokenType {
+  url: string;
+  token: string;
+  room: string;
+  /** true면 연사(송출), false면 시청만 합니다. */
+  canPublish: boolean;
+  expiresAt: string;
+}
