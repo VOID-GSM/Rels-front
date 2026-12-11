@@ -27,6 +27,7 @@ export default function LectureGradeTags({
   className = "",
 }: LectureGradeTagsProps) {
   const gradeText = formatFocusGrades(focusGrades);
+  const isAllGrades = GRADE_KEYS.every((grade) => focusGrades?.includes(grade));
   const tagList = tags ?? [];
 
   if (!gradeText && tagList.length === 0) return null;
@@ -55,7 +56,8 @@ export default function LectureGradeTags({
     <ul className={`flex flex-wrap gap-1.5 ${className}`}>
       {gradeText && (
         <li className="rounded-lg bg-main-soft px-2.5 py-1 text-xs font-semibold text-main-strong">
-          {gradeText} 중점
+          {/* 세 학년이 모두 중점이면 "중점"이 어색해서 대상으로 씁니다. */}
+          {gradeText} {isAllGrades ? "대상" : "중점"}
         </li>
       )}
       {tagList.map((tag, index) => (
