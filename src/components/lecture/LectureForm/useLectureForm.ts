@@ -19,7 +19,7 @@ import {
 } from "@/shared/lib/enrollmentWindow";
 import { parseLocalDateTime } from "@/shared/lib/serverDateTime";
 import type { UserSummary } from "@/entities/user";
-import type { GradeKey } from "@/shared/lib/gradeCapacity";
+import { GRADE_KEYS, type GradeKey } from "@/shared/lib/gradeCapacity";
 import type { LectureFormValues, LectureFormData, FormErrors } from "./types";
 
 const DEFAULT_VALUES: LectureFormValues = {
@@ -378,7 +378,11 @@ export function useLectureForm(
         ? applicationOpenAt
         : null,
     speakerIds: speakers.map((speaker) => speaker.userId),
-    // focusGrades, tags는 백엔드 필드가 생기기 전까지 요청에 넣지 않습니다.
+    // 폼에 든 값을 늘 그대로 보냅니다. 모두 지웠으면 빈 배열로 보내 서버 값도 비웁니다.
+    targetGrades: GRADE_KEYS.filter((grade) => focusGrades.includes(grade)).map(
+      Number,
+    ),
+    tags,
   });
 
   return {

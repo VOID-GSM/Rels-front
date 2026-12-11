@@ -42,6 +42,9 @@ export interface LectureFormData {
   /** null이면 서버가 수락한 날 16:20 규칙으로 엽니다. */
   applicationOpenAt?: string | null;
   speakerIds?: number[];
+  /** 중점 학년 숫자 배열. 빈 배열이면 전 학년 대상입니다. */
+  targetGrades?: number[];
+  tags?: string[];
 }
 
 export type FormErrors = {
