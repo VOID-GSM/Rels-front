@@ -18,6 +18,7 @@ import {
   LECTURE_STATUS_SORT_ORDER,
 } from "@/constants/lecture";
 import { formatSpeakers } from "@/shared/lib/formatSpeakers";
+import { toGradeKeys } from "@/shared/lib/gradeCapacity";
 
 type LectureCategoryKey = "all" | "open" | "confirmed" | "past";
 
@@ -71,7 +72,7 @@ function LectureGrid({ lectures }: { lectures: LectureType[] }) {
           maxCount={getTotalCapacity(lecture)}
           waitingCount={lecture.waitingCount}
           approvalStatus={lecture.approvalStatus}
-          focusGrades={lecture.focusGrades}
+          focusGrades={toGradeKeys(lecture.targetGrades)}
           tags={lecture.tags}
         />
       ))}

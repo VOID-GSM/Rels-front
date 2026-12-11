@@ -66,6 +66,7 @@ import {
 import {
   getUserGrade,
   hasNoGradeSeat as checkNoGradeSeat,
+  toGradeKeys,
   usesGradeCapacity,
 } from "@/shared/lib/gradeCapacity";
 import { getApiErrorMessage } from "@/shared/lib/getApiErrorMessage";
@@ -463,7 +464,7 @@ export default function LectureDetailPage() {
           <LectureGradeTags
             variant="detail"
             className="mt-4"
-            focusGrades={lecture.focusGrades}
+            focusGrades={toGradeKeys(lecture.targetGrades)}
             tags={lecture.tags}
           />
 

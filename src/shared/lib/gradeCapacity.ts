@@ -4,6 +4,10 @@ export type GradeKey = "1" | "2" | "3";
 
 export const GRADE_KEYS = ["1", "2", "3"] as const;
 
+/** 백엔드 학년 숫자 배열 [2, 3] → ["2", "3"]. 1~3 밖의 값은 버립니다. */
+export const toGradeKeys = (grades?: number[] | null): GradeKey[] =>
+  GRADE_KEYS.filter((grade) => grades?.includes(Number(grade)));
+
 type GradeCapacityMap = Partial<Record<GradeKey, number>> | null | undefined;
 
 /** 학번 "2204" → "2". 백엔드가 숫자로 내려줘도 읽히도록 문자열로 맞춥니다. */

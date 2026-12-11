@@ -1,4 +1,3 @@
-import type { GradeKey } from "@/shared/lib/gradeCapacity";
 
 export type LectureStatusType = "OPEN" | "CONFIRMED" | "CLOSED" | "UNCONFIRMED";
 
@@ -141,16 +140,11 @@ export interface LectureType {
    */
   applicationOpenAt?: string | null;
   /**
-   * 중점 학년. 표시용일 뿐 신청을 막지 않습니다.
-   * 백엔드 응답에 아직 없습니다. 내려오기 시작하면 화면이 저절로 켜집니다.
-   * 필드 이름은 백엔드와 맞춰야 하는 임시 이름입니다.
+   * 중점 학년(오름차순 숫자). 표시용일 뿐 신청을 막지 않습니다.
+   * 비어 있으면 전 학년 대상입니다. 승인 대기 목록처럼 내려오지 않는 응답도 있어 선택값으로 둡니다.
    */
-  focusGrades?: GradeKey[];
-  /**
-   * 발표 분류 태그. 최대 LECTURE_TAG_MAX_COUNT개, 1개당 LECTURE_TAG_MAX_LENGTH자.
-   * 백엔드 응답에 아직 없습니다. 내려오기 시작하면 화면이 저절로 켜집니다.
-   * 필드 이름은 백엔드와 맞춰야 하는 임시 이름입니다.
-   */
+  targetGrades?: number[];
+  /** 발표 분류 태그. 최대 LECTURE_TAG_MAX_COUNT개, 1개당 LECTURE_TAG_MAX_LENGTH자. */
   tags?: string[];
   createdAt: string;
 }
