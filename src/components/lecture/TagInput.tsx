@@ -2,22 +2,18 @@
 
 import { useId, useState } from "react";
 import Cancel from "@/assets/svg/Cancel";
-
-/**
- * onAdd가 돌려주는 결과. raw에 쉼표·줄바꿈이 있으면 나눠 넣고,
- * 하나라도 못 넣었으면 처음 실패한 까닭을 돌려줍니다.
- */
-export type TagInputAddResult =
-  | "added"
-  | "empty"
-  | "duplicate"
-  | "tooLong"
-  | "full";
+import {
+  LECTURE_TAG_SEPARATOR,
+  type LectureTagAddResult,
+} from "@/constants/lecture";
 
 export interface TagInputProps {
   tags: string[];
-  /** 나누기·다듬기·중복·개수 검사는 부르는 쪽이 맡습니다. */
-  onAdd: (raw: string) => TagInputAddResult;
+  /**
+   * 나누기·다듬기·중복·개수 검사는 부르는 쪽이 맡습니다. raw에 쉼표·줄바꿈이 있으면
+   * 나눠 넣고, 하나라도 못 넣었으면 처음 실패한 까닭을 돌려줍니다.
+   */
+  onAdd: (raw: string) => LectureTagAddResult;
   onRemove: (index: number) => void;
   maxCount: number;
   maxLength: number;
@@ -26,14 +22,12 @@ export interface TagInputProps {
   helperText?: string;
 }
 
-type TagNotice = Extract<TagInputAddResult, "duplicate" | "tooLong" | "full">;
+type TagNotice = Extract<LectureTagAddResult, "duplicate" | "tooLong" | "full">;
 
 // 입력칸을 비워도 되는 결과. 너무 길거나 꽉 찼으면 고칠 수 있게 남겨 둡니다.
-const CLEARABLE_RESULTS: TagInputAddResult[] = ["added", "empty", "duplicate"];
+const CLEARABLE_RESULTS: LectureTagAddResult[] = ["added", "empty", "duplicate"];
 
-const TAG_SEPARATOR = /[,\r\n]/;
-
-const toNotice = (result: TagInputAddResult): TagNotice | null =>
+const toNotice = (result: LectureTagAddResult): TagNotice | null =>
   result === "duplicate" || result === "tooLong" || result === "full"
     ? result
     : null;
@@ -132,7 +126,7 @@ export default function TagInput({
         onChange={(e) => {
           const next = e.target.value;
           // 끌어 놓기 등으로 쉼표·줄바꿈이 섞여 들어오면 나눠서 한꺼번에 넣습니다.
-          if (TAG_SEPARATOR.test(next)) {
+          if (LECTURE_TAG_SEPARATOR.test(next)) {
             addAll(next);
             return;
           }
@@ -148,7 +142,7 @@ export default function TagInput({
           const end = input.selectionEnd ?? draft.length;
           const merged = draft.slice(0, start) + pasted + draft.slice(end);
 
-          if (TAG_SEPARATOR.test(merged)) {
+          if (LECTURE_TAG_SEPARATOR.test(merged)) {
             addAll(merged);
           } else if (isFull) {
             setNotice("full");

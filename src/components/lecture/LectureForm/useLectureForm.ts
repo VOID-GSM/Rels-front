@@ -9,6 +9,8 @@ import {
   LECTURE_MAX_CAPACITY,
   LECTURE_TAG_MAX_COUNT,
   LECTURE_TAG_MAX_LENGTH,
+  LECTURE_TAG_SEPARATOR,
+  type LectureTagAddResult,
 } from "@/constants/lecture";
 import {
   getEnrollmentOpenAt,
@@ -37,14 +39,8 @@ const DEFAULT_VALUES: LectureFormValues = {
   tags: [],
 };
 
-/** 태그를 넣으려 했을 때의 결과입니다. 입력칸을 비울지 정하는 데 씁니다. */
-export type AddTagResult = "added" | "empty" | "duplicate" | "tooLong" | "full";
-
-/** 태그를 나누는 문자. 쉼표와 줄바꿈입니다. */
-const TAG_SEPARATOR = /[,\r\n]/;
-
 /** 다듬은 태그 하나를 지금 목록에 넣을 수 있는지 봅니다. */
-const checkTag = (tag: string, current: string[]): AddTagResult => {
+const checkTag = (tag: string, current: string[]): LectureTagAddResult => {
   if (tag.length > LECTURE_TAG_MAX_LENGTH) return "tooLong";
   // 대소문자만 다른 태그는 같은 태그로 봅니다. "React"와 "react"가 함께 붙지 않게.
   const lower = tag.toLowerCase();
@@ -118,15 +114,15 @@ export function useLectureForm(
    * 쉼표·줄바꿈으로 나눠 앞에서부터 넣습니다. 쉼표가 든 태그는 만들지 않습니다.
    * 하나라도 못 넣었으면 처음 실패한 까닭을, 모두 넣었으면 "added"를 돌려줍니다.
    */
-  const addTag = (raw: string): AddTagResult => {
+  const addTag = (raw: string): LectureTagAddResult => {
     const pieces = raw
-      .split(TAG_SEPARATOR)
+      .split(LECTURE_TAG_SEPARATOR)
       .map((piece) => piece.trim())
       .filter(Boolean);
     if (pieces.length === 0) return "empty";
 
     const next = [...tags];
-    let failure: AddTagResult | null = null;
+    let failure: LectureTagAddResult | null = null;
     for (const tag of pieces) {
       const result = checkTag(tag, next);
       if (result === "added") next.push(tag);

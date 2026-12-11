@@ -5,6 +5,16 @@ export const LECTURE_MAX_CAPACITY = 30;
 /** 발표 분류 태그는 강연 하나에 최대 5개, 1개당 10자까지. */
 export const LECTURE_TAG_MAX_COUNT = 5;
 export const LECTURE_TAG_MAX_LENGTH = 10;
+/** 태그를 나누는 문자. 쉼표와 줄바꿈입니다. */
+export const LECTURE_TAG_SEPARATOR = /[,\r\n]/;
+
+/** 태그를 넣으려 했을 때의 결과입니다. 입력칸을 비울지 정하는 데 씁니다. */
+export type LectureTagAddResult =
+  | "added"
+  | "empty"
+  | "duplicate"
+  | "tooLong"
+  | "full";
 
 export const LECTURE_STATUS_LABEL = {
   OPEN: "개설 미정",
