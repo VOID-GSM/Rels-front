@@ -50,6 +50,7 @@ import {
   useGetAttendances,
   useUpdateAttendances,
   useDeleteLecture,
+  useGetLiveStatus,
 } from "@/entities/lecture";
 import { LECTURE_STATUS_TO_BADGE } from "@/constants/lecture";
 import {
@@ -221,6 +222,19 @@ export default function LectureDetailPage() {
     if (enrollResult && enrollResult !== "ERROR") return enrollResult;
     return null;
   }, [lecture, roster, enrollResult, user]);
+
+  // 라이브는 연사가 송출하고, 수강 확정 학생과 학생회가 봅니다. 그 밖의 계정은 상태도 묻지 않습니다.
+  const isLiveSpeaker =
+    lecture?.speakers?.some((speaker) => speaker.userId === user?.userId) ??
+    lecture?.creatorId === user?.userId;
+  const canUseLive =
+    !!lecture &&
+    lecture.approvalStatus !== "PENDING" &&
+    lecture.approvalStatus !== "REJECTED" &&
+    (isLiveSpeaker || isAdmin || enrollStatus === "ENROLLED");
+  const { data: liveStatus } = useGetLiveStatus(lectureId, {
+    enabled: canUseLive,
+  });
 
   if (isNaN(lectureId)) return notFound();
   if (!accessToken || isLoading) return <Spinner />;
@@ -571,6 +585,30 @@ export default function LectureDetailPage() {
           )}
 
           <div className="mt-8 flex flex-col gap-2">
+            {/* 연사는 강연 시간 전후로 방송 화면에 들어가 시작하고, 보는 사람은 방송 중일 때만 들어갑니다. */}
+            {canUseLive &&
+              !isLectureEnded &&
+              (isLiveSpeaker ? (
+                <Link
+                  href={`/lectures/${lectureId}/live`}
+                  className="focusable flex w-full items-center justify-center gap-2 rounded-xl bg-gray-900 py-3 text-sm font-semibold text-white transition-[box-shadow,transform] duration-200 hover:-translate-y-px hover:shadow-e3"
+                >
+                  {liveStatus?.live && (
+                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-error" />
+                  )}
+                  {liveStatus?.live ? "방송 중 · 방송 화면으로" : "방송하기"}
+                </Link>
+              ) : (
+                liveStatus?.live && (
+                  <Link
+                    href={`/lectures/${lectureId}/live`}
+                    className="focusable flex w-full items-center justify-center gap-2 rounded-xl bg-error py-3 text-sm font-bold text-white transition-[box-shadow,transform] duration-200 hover:-translate-y-px hover:shadow-e3"
+                  >
+                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-white" />
+                    LIVE 라이브 보기
+                  </Link>
+                )
+              ))}
             {enrollAction}
             {/* 남은 자리가 있는데 왜 대기로 가는지 버튼만으로는 알 수 없어서 적어 둡니다. */}
             {!enrollStatus && isAfterEnrollmentDeadline ? (
