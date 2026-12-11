@@ -118,13 +118,7 @@ function SocialCallbackContent() {
 
 export default function SocialCallbackPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-dvh items-center justify-center bg-canvas">
-          <div className="h-7 w-7 animate-spin rounded-full border-2 border-gray-200 border-t-main" />
-        </div>
-      }
-    >
+    <Suspense fallback={<OAuthCallbackStatus />}>
       <SocialCallbackContent />
     </Suspense>
   );
