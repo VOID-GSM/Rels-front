@@ -230,7 +230,6 @@ export const useLiveRoom = (
     setRoom(next);
     setCanPublish(info.canPublish);
     setCanPlaybackAudio(next.canPlaybackAudio);
-    setState("connected");
     try {
       await onConnectedRef.current?.(next, info);
     } catch {
@@ -239,6 +238,10 @@ export const useLiveRoom = (
     } finally {
       refresh();
     }
+    // 연사의 트랙을 모두 올린 뒤에 connected로 바꿉니다. 먼저 바꾸면 화면 공유만 올라간
+    // 순간의 송출 방식(SCREEN)이 잡혀, 송출 방식 변경 요청이 시작 직후 두 번 더 나갑니다.
+    if (isStale() || roomRef.current !== next) return;
+    setState("connected");
   }, [lectureId]);
 
   useEffect(() => {
