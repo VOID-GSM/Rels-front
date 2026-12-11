@@ -11,6 +11,7 @@ import MarkdownContent from "@/components/common/MarkdownContent";
 import SeatMeter from "@/components/lecture/SeatMeter";
 import PageShell from "@/components/layout/PageShell";
 import BackLink from "@/components/layout/BackLink";
+import LectureGradeTags from "@/components/lecture/LectureGradeTags";
 
 const ApplicantList = dynamic(
   () => import("@/components/lecture/ApplicantList"),
@@ -51,6 +52,8 @@ import {
   useUpdateAttendances,
   useDeleteLecture,
   useGetLiveStatus,
+  useGradeTagPreview,
+  withGradeTagPreview,
 } from "@/entities/lecture";
 import { LECTURE_STATUS_TO_BADGE } from "@/constants/lecture";
 import {
@@ -236,9 +239,17 @@ export default function LectureDetailPage() {
     enabled: canUseLive,
   });
 
+  // 중점 학년·태그 미리보기(개발 서버 전용). 서버 렌더·hydration 때는 false로 두고,
+  // hydration이 끝난 뒤 클라이언트 값(URL)으로 다시 그려서 불일치가 나지 않습니다.
+  const isGradeTagPreview = useGradeTagPreview();
+
   if (isNaN(lectureId)) return notFound();
   if (!accessToken || isLoading) return <Spinner />;
   if (!lecture) return notFound();
+
+  const gradeTagSource = isGradeTagPreview
+    ? withGradeTagPreview(lecture)
+    : lecture;
 
   const isCreator = user?.userId === lecture.creatorId;
   // 연사자는 자기 강연에 신청할 수 없습니다. 서버도 403으로 막습니다.
@@ -472,6 +483,13 @@ export default function LectureDetailPage() {
               </span>
             ))}
           </p>
+
+          <LectureGradeTags
+            variant="detail"
+            className="mt-4"
+            focusGrades={gradeTagSource.focusGrades}
+            tags={gradeTagSource.tags}
+          />
 
           {/* 승인 전이면 자리·마감 숫자보다 이게 먼저 읽혀야 합니다. */}
           {isNotPublished && (

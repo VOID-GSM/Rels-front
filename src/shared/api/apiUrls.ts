@@ -4,6 +4,8 @@ export const authUrl = {
   getUserInfo: () => "/api/auth/me",
   // 변경 시 shared/lib/axios.ts의 REFRESH_PATH도 함께 수정해야 합니다.
   refresh: () => "/api/auth/refresh",
+  // Google·카카오 가입 신청
+  signup: () => "/api/auth/signup",
 } as const;
 
 export const lectureUrl = {
@@ -61,4 +63,10 @@ export const authUrls = {
     `${BACKEND_BASE_URL}/api/auth/dg/start?redirectUri=${encodeURIComponent(redirectUri)}`,
   dgCallback: (code: string, state: string) =>
     `/api/auth/dg/callback?code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`,
+  // Google·카카오도 dgStart와 같은 이유로 시작 주소만 절대 URL을 씁니다.
+  // provider는 "google" | "kakao"입니다.
+  socialStart: (provider: string, redirectUri: string) =>
+    `${BACKEND_BASE_URL}/api/auth/oauth/${provider}/start?redirectUri=${encodeURIComponent(redirectUri)}`,
+  socialCallback: (provider: string, code: string, state: string) =>
+    `/api/auth/oauth/${provider}/callback?code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`,
 } as const;

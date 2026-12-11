@@ -2,7 +2,12 @@
 
 import { useMemo, useState } from "react";
 import useAuthStore from "@/stores/authStore";
-import { getDisplayLectureStatus, useGetLectures } from "@/entities/lecture";
+import {
+  getDisplayLectureStatus,
+  useGradeTagPreview,
+  useGetLectures,
+  withGradeTagPreview,
+} from "@/entities/lecture";
 import type { LectureType, LectureStatusType } from "@/entities/lecture";
 import LectureCard from "@/components/lecture/LectureCard";
 import Spinner from "@/components/common/Spinner";
@@ -46,7 +51,13 @@ const getTotalCapacity = (lecture: LectureType) =>
     (lecture.capacityByGrade?.["2"] ?? 0) +
     (lecture.capacityByGrade?.["3"] ?? 0);
 
-function LectureGrid({ lectures }: { lectures: LectureType[] }) {
+function LectureGrid({
+  lectures,
+  isGradeTagPreview,
+}: {
+  lectures: LectureType[];
+  isGradeTagPreview: boolean;
+}) {
   if (lectures.length === 0) {
     return (
       <p className="py-16 text-center text-sm text-gray-500">
@@ -57,19 +68,27 @@ function LectureGrid({ lectures }: { lectures: LectureType[] }) {
 
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(264px,1fr))] gap-5">
-      {sortLectures(lectures).map((lecture) => (
-        <LectureCard
-          key={lecture.lectureId}
-          id={String(lecture.lectureId)}
-          title={lecture.title}
-          speaker={formatSpeakers(lecture)}
-          status={LECTURE_STATUS_TO_BADGE[getDisplayLectureStatus(lecture)]}
-          currentCount={lecture.enrolledCount}
-          maxCount={getTotalCapacity(lecture)}
-          waitingCount={lecture.waitingCount}
-          approvalStatus={lecture.approvalStatus}
-        />
-      ))}
+      {sortLectures(lectures).map((lecture) => {
+        const gradeTagSource = isGradeTagPreview
+          ? withGradeTagPreview(lecture)
+          : lecture;
+
+        return (
+          <LectureCard
+            key={lecture.lectureId}
+            id={String(lecture.lectureId)}
+            title={lecture.title}
+            speaker={formatSpeakers(lecture)}
+            status={LECTURE_STATUS_TO_BADGE[getDisplayLectureStatus(lecture)]}
+            currentCount={lecture.enrolledCount}
+            maxCount={getTotalCapacity(lecture)}
+            waitingCount={lecture.waitingCount}
+            approvalStatus={lecture.approvalStatus}
+            focusGrades={gradeTagSource.focusGrades}
+            tags={gradeTagSource.tags}
+          />
+        );
+      })}
     </div>
   );
 }
@@ -85,6 +104,10 @@ export default function Home() {
       );
     },
   );
+
+  // 중점 학년·태그 미리보기(개발 서버 전용). 서버 렌더·hydration 때는 false로 두고,
+  // hydration이 끝난 뒤 클라이언트 값(URL)으로 다시 그려서 불일치가 나지 않습니다.
+  const isGradeTagPreview = useGradeTagPreview();
 
   const myLectures = lectures.filter(
     (l) => user != null && l.creatorId === user.userId,
@@ -145,7 +168,10 @@ export default function Home() {
                   {myLectures.length}
                 </span>
               </div>
-              <LectureGrid lectures={myLectures} />
+              <LectureGrid
+                lectures={myLectures}
+                isGradeTagPreview={isGradeTagPreview}
+              />
             </section>
           )}
 
@@ -174,7 +200,10 @@ export default function Home() {
                 ))}
               </div>
             </div>
-            <LectureGrid lectures={filteredLectures} />
+            <LectureGrid
+              lectures={filteredLectures}
+              isGradeTagPreview={isGradeTagPreview}
+            />
           </section>
         </div>
       )}

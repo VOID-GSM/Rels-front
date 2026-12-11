@@ -1,4 +1,5 @@
 import type { UserSummary } from "@/entities/user";
+import type { GradeKey } from "@/shared/lib/gradeCapacity";
 
 export interface LectureFormValues {
   title: string;
@@ -22,6 +23,10 @@ export interface LectureFormValues {
   applicationOpenAt: string;
   /** 개설자를 뺀, 함께 진행하는 사람들. */
   speakers: UserSummary[];
+  /** 표시용 중점 학년입니다. 신청은 모든 학년이 할 수 있습니다. */
+  focusGrades: GradeKey[];
+  /** 발표 분류 태그. 최대 5개, 1개당 10자입니다. */
+  tags: string[];
 }
 
 export interface LectureFormData {
