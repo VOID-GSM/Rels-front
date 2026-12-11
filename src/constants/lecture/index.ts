@@ -16,6 +16,16 @@ export type LectureTagAddResult =
   | "tooLong"
   | "full";
 
+export interface LectureTagAddOutcome {
+  /** 모두 넣었으면 "added", 하나라도 못 넣었으면 처음 실패한 까닭입니다. */
+  result: LectureTagAddResult;
+  /**
+   * 너무 길거나 개수가 꽉 차서 못 넣은 조각. 입력칸에 남겨 고칠 수 있게 합니다.
+   * 이미 있는 태그는 다시 넣을 필요가 없어서 담지 않습니다.
+   */
+  leftover: string[];
+}
+
 export const LECTURE_STATUS_LABEL = {
   OPEN: "개설 미정",
   CONFIRMED: "개설 확정",

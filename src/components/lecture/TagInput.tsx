@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import Cancel from "@/assets/svg/Cancel";
 import {
   LECTURE_TAG_SEPARATOR,
+  type LectureTagAddOutcome,
   type LectureTagAddResult,
 } from "@/constants/lecture";
 
@@ -11,9 +12,9 @@ export interface TagInputProps {
   tags: string[];
   /**
    * 나누기·다듬기·중복·개수 검사는 부르는 쪽이 맡습니다. raw에 쉼표·줄바꿈이 있으면
-   * 나눠 넣고, 하나라도 못 넣었으면 처음 실패한 까닭을 돌려줍니다.
+   * 나눠 넣고, 결과와 함께 못 넣은 조각을 돌려줍니다.
    */
-  onAdd: (raw: string) => LectureTagAddResult;
+  onAdd: (raw: string) => LectureTagAddOutcome;
   onRemove: (index: number) => void;
   maxCount: number;
   maxLength: number;
@@ -24,8 +25,8 @@ export interface TagInputProps {
 
 type TagNotice = Extract<LectureTagAddResult, "duplicate" | "tooLong" | "full">;
 
-// 입력칸을 비워도 되는 결과. 너무 길거나 꽉 찼으면 고칠 수 있게 남겨 둡니다.
-const CLEARABLE_RESULTS: LectureTagAddResult[] = ["added", "empty", "duplicate"];
+const countSeparators = (value: string) =>
+  value.split(LECTURE_TAG_SEPARATOR).length - 1;
 
 const toNotice = (result: LectureTagAddResult): TagNotice | null =>
   result === "duplicate" || result === "tooLong" || result === "full"
@@ -56,16 +57,14 @@ export default function TagInput({
     full: `태그는 ${maxCount}개까지 넣을 수 있습니다.`,
   };
 
-  /** 쉼표·줄바꿈이 섞인 값을 한꺼번에 넣습니다. 못 넣은 조각은 입력칸에 남기지 않습니다. */
-  const addAll = (raw: string) => {
-    setNotice(toNotice(onAdd(raw)));
-    setDraft("");
-  };
-
+  /**
+   * 쉼표·줄바꿈이 섞였으면 나눠서 한꺼번에 넣습니다. Enter든 붙여넣기든 같은 규칙으로,
+   * 너무 길거나 꽉 차서 못 넣은 조각은 고칠 수 있게 입력칸에 남깁니다.
+   */
   const commit = (raw: string) => {
-    const result = onAdd(raw);
+    const { result, leftover } = onAdd(raw);
     setNotice(toNotice(result));
-    if (CLEARABLE_RESULTS.includes(result)) setDraft("");
+    setDraft(leftover.join(", "));
   };
 
   const remove = (index: number) => {
@@ -125,9 +124,10 @@ export default function TagInput({
           .join(" ")}
         onChange={(e) => {
           const next = e.target.value;
-          // 끌어 놓기 등으로 쉼표·줄바꿈이 섞여 들어오면 나눠서 한꺼번에 넣습니다.
-          if (LECTURE_TAG_SEPARATOR.test(next)) {
-            addAll(next);
+          // 끌어 놓기 등으로 쉼표·줄바꿈이 새로 들어오면 나눠서 한꺼번에 넣습니다.
+          // 남겨 둔 조각("가, 나")을 고치는 동안에는 글자마다 다시 넣지 않습니다.
+          if (countSeparators(next) > countSeparators(draft)) {
+            commit(next);
             return;
           }
           setNotice(null);
@@ -143,7 +143,7 @@ export default function TagInput({
           const merged = draft.slice(0, start) + pasted + draft.slice(end);
 
           if (LECTURE_TAG_SEPARATOR.test(merged)) {
-            addAll(merged);
+            commit(merged);
           } else if (isFull) {
             setNotice("full");
           } else if (merged.length > maxLength) {

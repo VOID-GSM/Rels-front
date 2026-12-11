@@ -10,6 +10,7 @@ import {
   LECTURE_TAG_MAX_COUNT,
   LECTURE_TAG_MAX_LENGTH,
   LECTURE_TAG_SEPARATOR,
+  type LectureTagAddOutcome,
   type LectureTagAddResult,
 } from "@/constants/lecture";
 import {
@@ -112,25 +113,28 @@ export function useLectureForm(
 
   /**
    * 쉼표·줄바꿈으로 나눠 앞에서부터 넣습니다. 쉼표가 든 태그는 만들지 않습니다.
-   * 하나라도 못 넣었으면 처음 실패한 까닭을, 모두 넣었으면 "added"를 돌려줍니다.
+   * 하나라도 못 넣었으면 처음 실패한 까닭을, 모두 넣었으면 "added"를 돌려주고,
+   * 너무 길거나 꽉 차서 못 넣은 조각은 leftover로 돌려줘 입력칸에 남기게 합니다.
    */
-  const addTag = (raw: string): LectureTagAddResult => {
+  const addTag = (raw: string): LectureTagAddOutcome => {
     const pieces = raw
       .split(LECTURE_TAG_SEPARATOR)
       .map((piece) => piece.trim())
       .filter(Boolean);
-    if (pieces.length === 0) return "empty";
+    if (pieces.length === 0) return { result: "empty", leftover: [] };
 
     const next = [...tags];
+    const leftover: string[] = [];
     let failure: LectureTagAddResult | null = null;
     for (const tag of pieces) {
       const result = checkTag(tag, next);
       if (result === "added") next.push(tag);
       else failure ??= result;
+      if (result === "tooLong" || result === "full") leftover.push(tag);
     }
 
     if (next.length !== tags.length) setTags(next);
-    return failure ?? "added";
+    return { result: failure ?? "added", leftover };
   };
 
   const removeTag = (index: number) => {
