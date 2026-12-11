@@ -18,6 +18,7 @@ import SignupStatusCard from "@/components/auth/SignupStatusCard";
 import { takeSocialSignInResult, useSocialSignup } from "@/entities/auth";
 import type {
   SocialProvider,
+  SocialSignInStatus,
   SocialSignupFormType,
   SignupUserType,
   UserInfoType,
@@ -48,6 +49,13 @@ const SLIDE_INTERVAL = 5000;
  * 볼 수 있어서, 로그인 카드 자리에 가입 상태를 대신 보여 줍니다.
  */
 type LoginView = "login" | "signup" | "pending" | "rejected";
+
+// Google·카카오 콜백 결과별로 띄울 화면. 여기에 없는 상태(예상 못 한 응답)는 로그인 카드로 둡니다.
+const VIEW_BY_STATUS: Partial<Record<SocialSignInStatus, LoginView>> = {
+  SIGNUP_REQUIRED: "signup",
+  PENDING: "pending",
+  REJECTED: "rejected",
+};
 
 // 실제 Google·카카오 계정 없이도 가입·대기·거절 화면을 볼 수 있게, 개발 서버에서만
 // /login?view=pending 처럼 바로 열어 볼 수 있게 둡니다. 이때 가입 신청은 서버로 보내지 않습니다.
@@ -98,13 +106,7 @@ export default function LoginPage() {
             setSignupToken(result.signupToken);
             setSuggestedName(result.suggestedName ?? "");
             setRejectionReason(result.rejectionReason ?? "");
-            setView(
-              result.status === "PENDING"
-                ? "pending"
-                : result.status === "REJECTED"
-                  ? "rejected"
-                  : "signup",
-            );
+            setView(VIEW_BY_STATUS[result.status] ?? "login");
           } else {
             const previewView = getPreviewView();
             if (previewView) setView(previewView);
