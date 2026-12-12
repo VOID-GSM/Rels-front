@@ -2,6 +2,10 @@ export const LECTURE_TITLE_MAX_LENGTH = 100;
 export const LECTURE_DESCRIPTION_MAX_LENGTH = 800;
 export const LECTURE_MIN_CAPACITY = 10;
 export const LECTURE_MAX_CAPACITY = 30;
+/** 강연 진행 시간(분). 서버는 이 두 값만 받습니다. */
+export const LECTURE_DURATION_OPTIONS = [60, 120] as const;
+export type LectureDurationMinutes = (typeof LECTURE_DURATION_OPTIONS)[number];
+export const DEFAULT_LECTURE_DURATION_MINUTES: LectureDurationMinutes = 60;
 /** 발표 분류 태그는 강연 하나에 최대 5개, 1개당 10자까지. */
 export const LECTURE_TAG_MAX_COUNT = 5;
 export const LECTURE_TAG_MAX_LENGTH = 10;

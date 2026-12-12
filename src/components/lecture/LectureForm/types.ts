@@ -42,6 +42,7 @@ export interface LectureFormData {
   /** null이면 서버가 수락한 날 16:20 규칙으로 엽니다. */
   applicationOpenAt?: string | null;
   speakerIds?: number[];
+  durationMinutes?: number;
 }
 
 export type FormErrors = {

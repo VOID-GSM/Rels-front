@@ -26,6 +26,8 @@ interface CreateLectureReqType {
   applicationOpenAt?: string | null;
   /** 개설자 외 연사자들의 userId. */
   speakerIds?: number[];
+  /** 진행 시간(분). 60 또는 120만 받고, 빼면 60분입니다. */
+  durationMinutes?: number;
 }
 
 const createLecture = (data: CreateLectureReqType): Promise<LectureType> => {
