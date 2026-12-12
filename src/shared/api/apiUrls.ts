@@ -32,6 +32,20 @@ export const lectureUrl = {
   startLive: (id: number) => `/api/lectures/${id}/live/start`,
   endLive: (id: number) => `/api/lectures/${id}/live/end`,
   issueLiveToken: (id: number) => `/api/lectures/${id}/live/token`,
+  // 사전질문: 전체(연사·학생회), 내 질문, 작성·수정·삭제
+  getPreQuestions: (id: number) => `/api/lectures/${id}/pre-questions`,
+  getMyPreQuestions: (id: number) => `/api/lectures/${id}/pre-questions/me`,
+  createPreQuestion: (id: number) => `/api/lectures/${id}/pre-questions`,
+  updatePreQuestion: (id: number, preQuestionId: number) =>
+    `/api/lectures/${id}/pre-questions/${preQuestionId}`,
+  deletePreQuestion: (id: number, preQuestionId: number) =>
+    `/api/lectures/${id}/pre-questions/${preQuestionId}`,
+  // 강연 자료: 업로드(multipart), 다운로드, 삭제
+  uploadMaterial: (id: number) => `/api/lectures/${id}/materials`,
+  downloadMaterial: (id: number, materialId: number) =>
+    `/api/lectures/${id}/materials/${materialId}`,
+  deleteMaterial: (id: number, materialId: number) =>
+    `/api/lectures/${id}/materials/${materialId}`,
 } as const;
 
 export const userUrl = {

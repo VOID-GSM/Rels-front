@@ -152,7 +152,34 @@ export interface LectureType {
    * 필드 이름은 백엔드와 맞춰야 하는 임시 이름입니다.
    */
   tags?: string[];
+  /** 사전질문을 받는 강연인지. 상세 응답에만 옵니다. */
+  preQuestionEnabled?: boolean;
+  /** 연사가 올린 강연 자료. 상세 응답에만 옵니다. */
+  materials?: LectureMaterial[];
   createdAt: string;
+}
+
+/** 강연 자료 파일 하나. 다운로드는 로그인 토큰이 필요해서 링크 대신 파일로 받아 저장합니다. */
+export interface LectureMaterial {
+  materialId: number;
+  originalName: string;
+  contentType: string;
+  /** 바이트 단위 크기 */
+  size: number;
+  createdAt: string;
+}
+
+/**
+ * 사전질문 하나. 작성자 학번은 선생님·졸업생이면 null입니다.
+ * 시각은 서버 로컬 시각(KST) 문자열입니다.
+ */
+export interface PreQuestion {
+  preQuestionId: number;
+  authorName: string | null;
+  authorStudentNumber: string | null;
+  content: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 /** 라이브 송출 방식. 캠만, 화면 공유만, 둘 다. 시청 화면 배치를 정하는 데 씁니다. */

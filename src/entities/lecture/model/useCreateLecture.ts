@@ -26,6 +26,8 @@ interface CreateLectureReqType {
   applicationOpenAt?: string | null;
   /** 개설자 외 연사자들의 userId. */
   speakerIds?: number[];
+  /** 사전질문을 받을지. 생성에서 빼면 false, 수정에서 빼면 기존 값을 유지합니다. */
+  preQuestionEnabled?: boolean;
 }
 
 const createLecture = (data: CreateLectureReqType): Promise<LectureType> => {

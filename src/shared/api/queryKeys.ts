@@ -13,6 +13,8 @@ export const lectureQueryKeys = {
   getAttendances: (id: number) => [...lectureQueryKeys.all, id, "attendances"] as const,
   getMyEnrollments: () => [...lectureQueryKeys.all, "enrollments", "me"] as const,
   getLive: (id: number) => [...lectureQueryKeys.all, id, "live"] as const,
+  getPreQuestions: (id: number) => [...lectureQueryKeys.all, id, "preQuestions"] as const,
+  getMyPreQuestions: (id: number) => [...lectureQueryKeys.all, id, "preQuestions", "me"] as const,
 };
 
 export const userQueryKeys = {
