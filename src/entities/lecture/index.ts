@@ -16,6 +16,8 @@ export type {
   AttendanceStatusType,
   LectureAttendance,
   AttendanceUpdate,
+  LectureMaterial,
+  PreQuestion,
 } from "./model/types";
 export { useGetLectures } from "./model/useGetLectures";
 export { useGetLecture } from "./model/useGetLecture";
