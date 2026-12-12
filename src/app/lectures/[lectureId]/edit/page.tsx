@@ -21,6 +21,7 @@ import {
   useDeleteLecture,
 } from "@/entities/lecture";
 import type { LectureType } from "@/entities/lecture";
+import { toLectureDuration } from "@/constants/lecture";
 
 function EditForm({ lecture }: { lecture: LectureType }) {
   const router = useRouter();
@@ -63,6 +64,7 @@ function EditForm({ lecture }: { lecture: LectureType }) {
             lectureLocation: lecture.lectureLocation ?? "",
             lectureDate: lecture.lectureDate ?? "",
             lectureTime: lecture.lectureTime ?? "",
+            durationMinutes: toLectureDuration(lecture.durationMinutes),
             applicationDeadline: lecture.applicationDeadline ?? "",
             applicationOpenAt: lecture.applicationOpenAt ?? "",
             // 서버가 내려주는 speakers에는 개설자도 들어 있어서 빼고 넘깁니다.
