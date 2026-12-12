@@ -82,6 +82,7 @@ export default function LectureForm({
     speakers,
     focusGrades,
     tags,
+    preQuestionEnabled,
   } = values;
 
   const {
@@ -98,6 +99,7 @@ export default function LectureForm({
     setUseCustomOpenAt,
     setApplicationOpenAt,
     setSpeakers,
+    setPreQuestionEnabled,
     toggleFocusGrade,
     addTag,
     removeTag,
@@ -155,6 +157,42 @@ export default function LectureForm({
           maxLength={LECTURE_TAG_MAX_LENGTH}
           helperText={`태그 하나에 ${LECTURE_TAG_MAX_LENGTH}자까지, ${LECTURE_TAG_MAX_COUNT}개까지 넣을 수 있습니다.`}
         />
+
+        {preQuestionEnabled !== undefined && (
+          <div className="flex flex-col gap-2.5">
+            <span className="text-sm font-medium text-gray-700">사전질문</span>
+            <div
+              role="group"
+              aria-label="사전질문"
+              className="inline-flex w-fit gap-0.5 rounded-xl bg-gray-100 p-1"
+            >
+              {(
+                [
+                  { enabled: false, label: "받지 않기" },
+                  { enabled: true, label: "받기" },
+                ] as const
+              ).map(({ enabled, label }) => (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={preQuestionEnabled === enabled}
+                  onClick={() => setPreQuestionEnabled(enabled)}
+                  className={`focusable rounded-lg px-3.5 py-1.5 text-sm font-medium transition-[background-color,box-shadow,color] ${
+                    preQuestionEnabled === enabled
+                      ? "bg-surface text-gray-900 shadow-e1"
+                      : "text-gray-600 hover:text-gray-900"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-gray-500">
+              수강이 확정된 학생이 강연 시작 전까지 질문을 남길 수 있습니다. 연사와
+              학생회만 볼 수 있습니다.
+            </p>
+          </div>
+        )}
 
         <SpeakerPicker
           speakers={speakers}

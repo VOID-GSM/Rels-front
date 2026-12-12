@@ -27,6 +27,11 @@ export interface LectureFormValues {
   focusGrades: GradeKey[];
   /** 발표 분류 태그. 최대 5개, 1개당 10자입니다. */
   tags: string[];
+  /**
+   * 사전질문을 받을지. 수정 화면에서 값을 모르면(승인 대기 목록처럼 응답에 없으면)
+   * 넘기지 않습니다. 그러면 설정을 숨기고 요청에서도 빼서 서버 값을 그대로 둡니다.
+   */
+  preQuestionEnabled?: boolean;
 }
 
 export interface LectureFormData {
@@ -42,6 +47,7 @@ export interface LectureFormData {
   /** null이면 서버가 수락한 날 16:20 규칙으로 엽니다. */
   applicationOpenAt?: string | null;
   speakerIds?: number[];
+  preQuestionEnabled?: boolean;
 }
 
 export type FormErrors = {
