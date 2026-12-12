@@ -10,6 +10,8 @@ import {
   LECTURE_TAG_MAX_COUNT,
   LECTURE_TAG_MAX_LENGTH,
   LECTURE_TAG_SEPARATOR,
+  DEFAULT_LECTURE_DURATION_MINUTES,
+  type LectureDurationMinutes,
   type LectureTagAddOutcome,
   type LectureTagAddResult,
 } from "@/constants/lecture";
@@ -33,6 +35,7 @@ const DEFAULT_VALUES: LectureFormValues = {
   lectureLocation: "",
   lectureDate: "",
   lectureTime: "",
+  durationMinutes: DEFAULT_LECTURE_DURATION_MINUTES,
   applicationDeadline: "",
   applicationOpenAt: "",
   speakers: [],
@@ -83,6 +86,9 @@ export function useLectureForm(
   );
   const [lectureDate, setLectureDate] = useState(init.lectureDate ?? "");
   const [lectureTime, setLectureTime] = useState(init.lectureTime ?? "");
+  const [durationMinutes, setDurationMinutes] = useState<LectureDurationMinutes>(
+    init.durationMinutes ?? DEFAULT_LECTURE_DURATION_MINUTES,
+  );
   const [applicationDeadline, setApplicationDeadline] = useState(
     init.applicationDeadline ?? "",
   );
@@ -378,6 +384,7 @@ export function useLectureForm(
         ? applicationOpenAt
         : null,
     speakerIds: speakers.map((speaker) => speaker.userId),
+    durationMinutes,
     // focusGrades, tags는 백엔드 필드가 생기기 전까지 요청에 넣지 않습니다.
   });
 
@@ -393,6 +400,7 @@ export function useLectureForm(
       lectureLocation,
       lectureDate,
       lectureTime,
+      durationMinutes,
       applicationDeadline,
       useCustomOpenAt,
       applicationOpenAt,
@@ -410,6 +418,7 @@ export function useLectureForm(
       setLectureLocation,
       setLectureDate,
       setLectureTime,
+      setDurationMinutes,
       setApplicationDeadline,
       setUseCustomOpenAt,
       setApplicationOpenAt,

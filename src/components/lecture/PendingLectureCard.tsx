@@ -26,6 +26,7 @@ import {
   isBeforeOpen,
 } from "@/shared/lib/enrollmentWindow";
 import { GRADE_KEYS } from "@/shared/lib/gradeCapacity";
+import { toLectureDuration } from "@/constants/lecture";
 
 /** 개설자가 비워 둔 항목도 학생회가 알아볼 수 있게 자리를 남깁니다. */
 function DetailRow({ label, value }: { label: string; value: string }) {
@@ -138,6 +139,7 @@ export default function PendingLectureCard({
               lectureLocation: lecture.lectureLocation ?? "",
               lectureDate: lecture.lectureDate ?? "",
               lectureTime: lecture.lectureTime ?? "",
+              durationMinutes: toLectureDuration(lecture.durationMinutes),
               applicationDeadline: lecture.applicationDeadline ?? "",
               applicationOpenAt: lecture.applicationOpenAt ?? "",
               focusGrades: lecture.focusGrades ?? [],
