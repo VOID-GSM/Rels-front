@@ -39,7 +39,14 @@ import Pencil from "@/assets/svg/Pencil";
 import Delete from "@/assets/svg/Delete";
 import DeadlineCountdown from "@/components/lecture/DeadlineCountdown";
 import useAuthStore from "@/stores/authStore";
-import type { EnrollmentStatusType } from "@/entities/lecture";
+import type {
+  EnrollmentStatusType,
+  LectureMaterial,
+  PreQuestion,
+} from "@/entities/lecture";
+import LectureMaterialSection from "@/components/lecture/LectureMaterialSection";
+import PreQuestionSection from "@/components/lecture/PreQuestionSection";
+import type { PreQuestionSectionMode } from "@/components/lecture/PreQuestionSection";
 import {
   getDisplayLectureStatus,
   useGetLecture,
@@ -52,6 +59,14 @@ import {
   useUpdateAttendances,
   useDeleteLecture,
   useGetLiveStatus,
+  useGetPreQuestions,
+  useGetMyPreQuestions,
+  useCreatePreQuestion,
+  useUpdatePreQuestion,
+  useDeletePreQuestion,
+  useUploadLectureMaterial,
+  useDownloadLectureMaterial,
+  useDeleteLectureMaterial,
   useGradeTagPreview,
   withGradeTagPreview,
 } from "@/entities/lecture";
@@ -72,6 +87,7 @@ import {
   usesGradeCapacity,
 } from "@/shared/lib/gradeCapacity";
 import { getApiErrorMessage } from "@/shared/lib/getApiErrorMessage";
+import { parseLocalDateTime } from "@/shared/lib/serverDateTime";
 import { formatSpeakers } from "@/shared/lib/formatSpeakers";
 import {
   getEnrollmentStatus,
@@ -239,6 +255,107 @@ export default function LectureDetailPage() {
     enabled: canUseLive,
   });
 
+  // 사전질문: 연사·학생회는 전체를, 수강이 확정된 학생은 자기 질문만 봅니다.
+  const isPreQuestionManager = isLiveSpeaker || isAdmin;
+  const isEnrolledStudent = enrollStatus === "ENROLLED" && !isPreQuestionManager;
+  const preQuestionEnabled = lecture?.preQuestionEnabled ?? false;
+  const allPreQuestions = useGetPreQuestions(lectureId, {
+    enabled: preQuestionEnabled && isPreQuestionManager,
+  });
+  const myPreQuestions = useGetMyPreQuestions(lectureId, {
+    enabled: preQuestionEnabled && isEnrolledStudent,
+  });
+  const showPreQuestionError = (error: Error, fallback: string) =>
+    toast.error(
+      getApiErrorMessage(error, {
+        preferServerMessage: true,
+        statusMessages: {
+          403: "수강이 확정된 학생만 강연 시작 전까지 남길 수 있습니다.",
+          404: "이미 지워진 사전질문입니다.",
+        },
+      }) || fallback,
+    );
+  const { mutateAsync: createPreQuestion, isPending: isCreatingPreQuestion } =
+    useCreatePreQuestion(lectureId, {
+      onSuccess: () => toast.success("사전질문을 남겼습니다."),
+      onError: (error) =>
+        showPreQuestionError(error, "사전질문을 남기지 못했습니다."),
+    });
+  const {
+    mutateAsync: updatePreQuestion,
+    isPending: isUpdatingPreQuestion,
+    variables: updatingPreQuestion,
+  } = useUpdatePreQuestion(lectureId, {
+    onSuccess: () => toast.success("사전질문을 고쳤습니다."),
+    onError: (error) =>
+      showPreQuestionError(error, "사전질문을 고치지 못했습니다."),
+  });
+  const [preQuestionToDelete, setPreQuestionToDelete] =
+    useState<PreQuestion | null>(null);
+  const { mutate: deletePreQuestion, isPending: isDeletingPreQuestion } =
+    useDeletePreQuestion(lectureId, {
+      onSuccess: () => {
+        setPreQuestionToDelete(null);
+        toast.success("사전질문을 지웠습니다.");
+      },
+      onError: (error) => {
+        setPreQuestionToDelete(null);
+        showPreQuestionError(error, "사전질문을 지우지 못했습니다.");
+      },
+    });
+
+  // 강연 자료: 연사가 올리고, 연사·학생회가 지우고, 강연을 볼 수 있는 사람은 누구나 받습니다.
+  const { mutate: uploadMaterial, isPending: isUploadingMaterial } =
+    useUploadLectureMaterial(lectureId, {
+      onSuccess: () => toast.success("자료를 올렸습니다."),
+      onError: (error) =>
+        toast.error(
+          getApiErrorMessage(error, {
+            preferServerMessage: true,
+            statusMessages: {
+              403: "연사만 자료를 올릴 수 있습니다.",
+              413: "파일은 50MB 이하만 올릴 수 있습니다.",
+            },
+          }) || "자료를 올리지 못했습니다.",
+        ),
+    });
+  const {
+    mutate: downloadMaterial,
+    isPending: isDownloadingMaterial,
+    variables: downloadingMaterial,
+  } = useDownloadLectureMaterial(lectureId, {
+    onError: (error) =>
+      toast.error(
+        getApiErrorMessage(error, {
+          statusMessages: { 404: "자료를 찾을 수 없습니다." },
+        }) || "자료를 받지 못했습니다. 잠시 후 다시 시도해 주세요.",
+      ),
+  });
+  const [materialToDelete, setMaterialToDelete] =
+    useState<LectureMaterial | null>(null);
+  const { mutate: deleteMaterial, isPending: isDeletingMaterial } =
+    useDeleteLectureMaterial(lectureId, {
+      onSuccess: () => {
+        setMaterialToDelete(null);
+        toast.success("자료를 지웠습니다.");
+      },
+      onError: (error) => {
+        setMaterialToDelete(null);
+        toast.error(
+          getApiErrorMessage(error, {
+            preferServerMessage: true,
+            statusMessages: {
+              403: "연사와 학생회만 자료를 지울 수 있습니다.",
+              404: "이미 지워진 자료입니다.",
+            },
+          }) || "자료를 지우지 못했습니다.",
+        );
+      },
+    });
+
+  // 사전질문은 강연 시작 전까지만 쓰고 고칠 수 있습니다. 화면을 연 시각으로 판단합니다.
+  const [openedAt] = useState(() => Date.now());
+
   // 중점 학년·태그 미리보기(개발 서버 전용). 서버 렌더·hydration 때는 false로 두고,
   // hydration이 끝난 뒤 클라이언트 값(URL)으로 다시 그려서 불일치가 나지 않습니다.
   const isGradeTagPreview = useGradeTagPreview();
@@ -259,6 +376,27 @@ export default function LectureDetailPage() {
   // 대기자를 신청자로 올리는 판단은 학생회 몫입니다. 개설자가 누르면 서버가 403입니다.
   const canDecide = isAdmin;
   const displayStatus = getDisplayLectureStatus(lecture);
+
+  const lectureStartAt = parseLocalDateTime(
+    lecture.lectureDate && lecture.lectureTime
+      ? `${lecture.lectureDate}T${lecture.lectureTime}`
+      : null,
+  );
+  const hasLectureStarted =
+    !!lectureStartAt && lectureStartAt.getTime() <= openedAt;
+  const preQuestionMode: PreQuestionSectionMode = isPreQuestionManager
+    ? "manage"
+    : isEnrolledStudent
+      ? hasLectureStarted
+        ? "readonly"
+        : "write"
+      : "locked";
+  const preQuestionQuery = isPreQuestionManager
+    ? allPreQuestions
+    : myPreQuestions;
+  const materials = lecture.materials ?? [];
+  // 자료가 없으면 올리거나 지울 수 있는 사람(연사·학생회)에게만 빈 섹션을 보여 줍니다.
+  const showMaterials = isLiveSpeaker || isAdmin || materials.length > 0;
 
   // 학생회 승인 전후. 아직 공개되지 않은 강연은 신청도 마감도 의미가 없어서,
   // 개설 상태 대신 승인 상태를 앞세우고 흐르는 값은 모두 멈춰 둡니다.
@@ -669,6 +807,57 @@ export default function LectureDetailPage() {
             </MarkdownContent>
           </section>
 
+          {showMaterials && (
+            <LectureMaterialSection
+              materials={materials}
+              canUpload={isLiveSpeaker}
+              onUpload={uploadMaterial}
+              isUploading={isUploadingMaterial}
+              onDownload={downloadMaterial}
+              downloadingId={
+                isDownloadingMaterial
+                  ? (downloadingMaterial?.materialId ?? null)
+                  : null
+              }
+              onDelete={
+                isLiveSpeaker || isAdmin ? setMaterialToDelete : undefined
+              }
+              deletingId={
+                isDeletingMaterial ? (materialToDelete?.materialId ?? null) : null
+              }
+            />
+          )}
+
+          {lecture.preQuestionEnabled && (
+            <PreQuestionSection
+              mode={preQuestionMode}
+              questions={preQuestionQuery.data ?? []}
+              isLoading={preQuestionQuery.isLoading}
+              isError={preQuestionQuery.isError}
+              onCreate={createPreQuestion}
+              isCreating={isCreatingPreQuestion}
+              onUpdate={(preQuestionId, content) =>
+                updatePreQuestion({ preQuestionId, content })
+              }
+              updatingId={
+                isUpdatingPreQuestion
+                  ? (updatingPreQuestion?.preQuestionId ?? null)
+                  : null
+              }
+              // 학생은 시작 전까지 자기 질문을, 학생회는 언제든 지울 수 있습니다.
+              onDelete={
+                isAdmin || preQuestionMode === "write"
+                  ? setPreQuestionToDelete
+                  : undefined
+              }
+              deletingId={
+                isDeletingPreQuestion
+                  ? (preQuestionToDelete?.preQuestionId ?? null)
+                  : null
+              }
+            />
+          )}
+
           <div className="mt-16 grid gap-4 sm:grid-cols-2">
             {/* 학생회는 같은 신청자 카드에서 바로 출석을 찍습니다. */}
             {isAdmin ? (
@@ -733,6 +922,32 @@ export default function LectureDetailPage() {
           onConfirm={() => removeEnrollment(removeTarget.userId)}
           onCancel={() => setRemoveTarget(null)}
           isPending={isRemoving}
+        />
+      )}
+
+      {preQuestionToDelete && (
+        <ConfirmModal
+          title="사전질문 삭제"
+          message="이 사전질문을 지웁니다. 되돌릴 수 없습니다."
+          confirmLabel="삭제"
+          confirmVariant="danger"
+          pendingLabel="지우는 중"
+          onConfirm={() => deletePreQuestion(preQuestionToDelete.preQuestionId)}
+          onCancel={() => setPreQuestionToDelete(null)}
+          isPending={isDeletingPreQuestion}
+        />
+      )}
+
+      {materialToDelete && (
+        <ConfirmModal
+          title="자료 삭제"
+          message={`${materialToDelete.originalName} 파일을 지웁니다. 되돌릴 수 없습니다.`}
+          confirmLabel="삭제"
+          confirmVariant="danger"
+          pendingLabel="지우는 중"
+          onConfirm={() => deleteMaterial(materialToDelete.materialId)}
+          onCancel={() => setMaterialToDelete(null)}
+          isPending={isDeletingMaterial}
         />
       )}
     </>
