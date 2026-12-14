@@ -34,6 +34,16 @@ export { useGetPendingLectures } from "./model/useGetPendingLectures";
 export { useUpdateLectureApproval } from "./model/useUpdateLectureApproval";
 export { useGetAttendances } from "./model/useGetAttendances";
 export { useUpdateAttendances } from "./model/useUpdateAttendances";
+export type { LiveMode, LiveStatusType, LiveTokenType } from "./model/types";
+export { useGetLiveStatus } from "./model/useGetLiveStatus";
+export { useStartLive } from "./model/useStartLive";
+export { useEndLive } from "./model/useEndLive";
+export { useLiveRoom } from "./model/useLiveRoom";
+export type {
+  LiveConnectionState,
+  LiveRoomTracks,
+} from "./model/useLiveRoom";
+export { prepareLiveTracks } from "./model/prepareLiveTracks";
 export {
   getDisplayLectureStatus,
   normalizeLectureStatus,
