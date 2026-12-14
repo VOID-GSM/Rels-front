@@ -58,6 +58,7 @@ export default function LectureForm({
     errors,
     clearError,
     handleModeChange,
+    isDurationLocked,
     validate,
     buildSubmitData,
   } = useLectureForm(
@@ -302,8 +303,9 @@ export default function LectureForm({
                 key={minutes}
                 type="button"
                 aria-pressed={durationMinutes === minutes}
+                disabled={isDurationLocked}
                 onClick={() => setDurationMinutes(minutes)}
-                className={`focusable rounded-lg px-3.5 py-1.5 text-sm font-medium transition-[background-color,box-shadow,color] ${
+                className={`focusable rounded-lg px-3.5 py-1.5 text-sm font-medium transition-[background-color,box-shadow,color] disabled:cursor-not-allowed disabled:opacity-55 ${
                   durationMinutes === minutes
                     ? "bg-surface text-gray-900 shadow-e1"
                     : "text-gray-600 hover:text-gray-900"
@@ -314,10 +316,16 @@ export default function LectureForm({
             ))}
           </div>
           <p className="text-xs text-gray-500">
-            {lectureTime
-              ? `${lectureTime}에 시작하면 ${addMinutesToTime(lectureTime, durationMinutes)}에 끝납니다. `
-              : ""}
-            끝나는 시각이 지나면 강연이 자동으로 종료됩니다.
+            {isDurationLocked ? (
+              "강연이 시작된 뒤에는 진행 시간을 바꿀 수 없습니다."
+            ) : (
+              <>
+                {lectureTime
+                  ? `${lectureTime}에 시작하면 ${addMinutesToTime(lectureTime, durationMinutes)}에 끝납니다. `
+                  : ""}
+                끝나는 시각이 지나면 강연이 자동으로 종료됩니다.
+              </>
+            )}
           </p>
         </div>
 

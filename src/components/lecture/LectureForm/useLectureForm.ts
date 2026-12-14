@@ -89,6 +89,14 @@ export function useLectureForm(
   const [durationMinutes, setDurationMinutes] = useState<LectureDurationMinutes>(
     init.durationMinutes ?? DEFAULT_LECTURE_DURATION_MINUTES,
   );
+  // 서버가 강연이 시작된 뒤에는 진행 시간을 못 바꾸게 막아서, 수정 화면을 연 시점에 잠급니다.
+  const [isDurationLocked] = useState(() => {
+    if (!initialValues?.lectureDate || !initialValues?.lectureTime) return false;
+    const startAt = parseLocalDateTime(
+      `${initialValues.lectureDate}T${initialValues.lectureTime}`,
+    );
+    return startAt !== null && startAt.getTime() <= Date.now();
+  });
   const [applicationDeadline, setApplicationDeadline] = useState(
     init.applicationDeadline ?? "",
   );
@@ -432,6 +440,7 @@ export function useLectureForm(
     errors,
     clearError,
     handleModeChange,
+    isDurationLocked,
     validate,
     buildSubmitData,
   };
