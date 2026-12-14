@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { PRE_QUESTION_MAX_LENGTH } from "@/constants/lecture";
-import { formatLectureDeadline } from "@/shared/lib/formatLectureSchedule";
+import { formatServerDateTime } from "@/shared/lib/serverDateTime";
 import type { PreQuestion } from "@/entities/lecture";
 
 /**
@@ -217,7 +217,7 @@ export default function PreQuestionSection({
                           </span>
                         )}
                         <span className="tnum">
-                          {formatLectureDeadline(question.createdAt)}
+                          {formatServerDateTime(question.createdAt)}
                         </span>
                         {(canEdit || onDelete) && (
                           <span className="ml-auto flex gap-1">

@@ -171,7 +171,7 @@ export interface LectureMaterial {
 
 /**
  * 사전질문 하나. 작성자 학번은 선생님·졸업생이면 null입니다.
- * 시각은 서버 로컬 시각(KST) 문자열입니다.
+ * createdAt·updatedAt은 서버가 찍는 오프셋 없는 UTC라 parseServerDateTime으로 읽습니다.
  */
 export interface PreQuestion {
   preQuestionId: number;

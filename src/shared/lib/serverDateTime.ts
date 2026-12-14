@@ -42,3 +42,14 @@ export const formatServerDate = (value?: string | null): string => {
     day: "numeric",
   });
 };
+
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+/** 서버가 찍은 시각을 한국 시간으로 바꿔 "8월 26일 (수) 04:16"으로 보여 줍니다. */
+export const formatServerDateTime = (value?: string | null): string => {
+  const date = parseServerDateTime(value);
+  if (!date) return "";
+
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getMonth() + 1}월 ${date.getDate()}일 (${WEEKDAYS[date.getDay()]}) ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
