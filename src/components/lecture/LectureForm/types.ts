@@ -59,4 +59,5 @@ export type FormErrors = {
   lectureTime?: string;
   applicationDeadline?: string;
   applicationOpenAt?: string;
+  focusGrades?: string;
 };

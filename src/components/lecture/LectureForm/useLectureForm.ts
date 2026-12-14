@@ -106,6 +106,7 @@ export function useLectureForm(
   };
 
   const toggleFocusGrade = (grade: GradeKey) => {
+    clearError("focusGrades");
     setFocusGrades((prev) =>
       prev.includes(grade) ? prev.filter((g) => g !== grade) : [...prev, grade],
     );
@@ -220,6 +221,24 @@ export function useLectureForm(
           next.grade3 = message;
           capacityToastMessage = message;
         }
+      }
+    }
+
+    // 학년별 정원에서 0명인 학년은 신청할 수 없어서, 서버가 중점 학년으로 받지 않습니다.
+    if (capacityMode === "grade") {
+      const gradeCapacity: Record<GradeKey, string> = {
+        "1": grade1,
+        "2": grade2,
+        "3": grade3,
+      };
+      const closedFocusGrades = GRADE_KEYS.filter(
+        (grade) =>
+          focusGrades.includes(grade) && Number(gradeCapacity[grade]) === 0,
+      );
+      if (closedFocusGrades.length > 0) {
+        const message = `정원이 0명인 ${closedFocusGrades.join("·")}학년은 중점 학년으로 고를 수 없습니다.`;
+        next.focusGrades = message;
+        capacityToastMessage = capacityToastMessage ?? message;
       }
     }
 
