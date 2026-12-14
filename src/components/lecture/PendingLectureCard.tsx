@@ -26,6 +26,7 @@ import {
   isBeforeOpen,
 } from "@/shared/lib/enrollmentWindow";
 import { GRADE_KEYS, toGradeKeys } from "@/shared/lib/gradeCapacity";
+import { getApiErrorMessage } from "@/shared/lib/getApiErrorMessage";
 
 /** 개설자가 비워 둔 항목도 학생회가 알아볼 수 있게 자리를 남깁니다. */
 function DetailRow({ label, value }: { label: string; value: string }) {
@@ -105,8 +106,8 @@ export default function PendingLectureCard({
         setMode("view");
         toast.success("강연을 수정했습니다.");
       },
-      onError: () =>
-        toast.error("수정하지 못했습니다. 잠시 후 다시 시도해 주세요."),
+      onError: (error) =>
+        toast.error(getApiErrorMessage(error, { preferServerMessage: true })),
     });
   };
 

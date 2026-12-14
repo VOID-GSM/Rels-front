@@ -1,12 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import PageShell from "@/components/layout/PageShell";
 import PageHeader from "@/components/layout/PageHeader";
 import BackLink from "@/components/layout/BackLink";
 import LectureForm from "@/components/lecture/LectureForm";
 import type { LectureFormData } from "@/components/lecture/LectureForm";
 import { useCreateLecture } from "@/entities/lecture";
+import { getApiErrorMessage } from "@/shared/lib/getApiErrorMessage";
 import useAuthStore from "@/stores/authStore";
 
 export default function CreateLecturePage() {
@@ -15,7 +17,12 @@ export default function CreateLecturePage() {
   const { mutate: createLecture, isPending } = useCreateLecture();
 
   const handleSubmit = (data: LectureFormData) => {
-    createLecture(data, { onSuccess: () => router.push("/") });
+    createLecture(data, {
+      onSuccess: () => router.push("/"),
+      // 400은 원인이 여러 가지라 서버가 준 사유를 그대로 보여 줍니다.
+      onError: (error) =>
+        toast.error(getApiErrorMessage(error, { preferServerMessage: true })),
+    });
   };
 
   return (
