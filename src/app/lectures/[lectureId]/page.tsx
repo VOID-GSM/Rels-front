@@ -41,12 +41,12 @@ import DeadlineCountdown from "@/components/lecture/DeadlineCountdown";
 import useAuthStore from "@/stores/authStore";
 import type {
   EnrollmentStatusType,
-  LectureMaterial,
-  PreQuestion,
 } from "@/entities/lecture";
 import LectureMaterialSection from "@/components/lecture/LectureMaterialSection";
 import PreQuestionSection from "@/components/lecture/PreQuestionSection";
 import type { PreQuestionSectionMode } from "@/components/lecture/PreQuestionSection";
+import { usePreQuestionActions } from "./_hooks/usePreQuestionActions";
+import { useLectureMaterialActions } from "./_hooks/useLectureMaterialActions";
 import {
   getDisplayLectureStatus,
   useGetLecture,
@@ -61,12 +61,6 @@ import {
   useGetLiveStatus,
   useGetPreQuestions,
   useGetMyPreQuestions,
-  useCreatePreQuestion,
-  useUpdatePreQuestion,
-  useDeletePreQuestion,
-  useUploadLectureMaterial,
-  useDownloadLectureMaterial,
-  useDeleteLectureMaterial,
   useGradeTagPreview,
   withGradeTagPreview,
 } from "@/entities/lecture";
@@ -265,93 +259,8 @@ export default function LectureDetailPage() {
   const myPreQuestions = useGetMyPreQuestions(lectureId, {
     enabled: preQuestionEnabled && isEnrolledStudent,
   });
-  const showPreQuestionError = (error: Error, fallback: string) =>
-    toast.error(
-      getApiErrorMessage(error, {
-        preferServerMessage: true,
-        statusMessages: {
-          403: "수강이 확정된 학생만 강연 시작 전까지 남길 수 있습니다.",
-          404: "이미 지워진 사전질문입니다.",
-        },
-      }) || fallback,
-    );
-  const { mutateAsync: createPreQuestion, isPending: isCreatingPreQuestion } =
-    useCreatePreQuestion(lectureId, {
-      onSuccess: () => toast.success("사전질문을 남겼습니다."),
-      onError: (error) =>
-        showPreQuestionError(error, "사전질문을 남기지 못했습니다."),
-    });
-  const {
-    mutateAsync: updatePreQuestion,
-    isPending: isUpdatingPreQuestion,
-    variables: updatingPreQuestion,
-  } = useUpdatePreQuestion(lectureId, {
-    onSuccess: () => toast.success("사전질문을 고쳤습니다."),
-    onError: (error) =>
-      showPreQuestionError(error, "사전질문을 고치지 못했습니다."),
-  });
-  const [preQuestionToDelete, setPreQuestionToDelete] =
-    useState<PreQuestion | null>(null);
-  const { mutate: deletePreQuestion, isPending: isDeletingPreQuestion } =
-    useDeletePreQuestion(lectureId, {
-      onSuccess: () => {
-        setPreQuestionToDelete(null);
-        toast.success("사전질문을 지웠습니다.");
-      },
-      onError: (error) => {
-        setPreQuestionToDelete(null);
-        showPreQuestionError(error, "사전질문을 지우지 못했습니다.");
-      },
-    });
-
-  // 강연 자료: 연사가 올리고, 연사·학생회가 지우고, 강연을 볼 수 있는 사람은 누구나 받습니다.
-  const { mutate: uploadMaterial, isPending: isUploadingMaterial } =
-    useUploadLectureMaterial(lectureId, {
-      onSuccess: () => toast.success("자료를 올렸습니다."),
-      onError: (error) =>
-        toast.error(
-          getApiErrorMessage(error, {
-            preferServerMessage: true,
-            statusMessages: {
-              403: "연사만 자료를 올릴 수 있습니다.",
-              413: "파일은 50MB 이하만 올릴 수 있습니다.",
-            },
-          }) || "자료를 올리지 못했습니다.",
-        ),
-    });
-  const {
-    mutate: downloadMaterial,
-    isPending: isDownloadingMaterial,
-    variables: downloadingMaterial,
-  } = useDownloadLectureMaterial(lectureId, {
-    onError: (error) =>
-      toast.error(
-        getApiErrorMessage(error, {
-          statusMessages: { 404: "자료를 찾을 수 없습니다." },
-        }) || "자료를 받지 못했습니다. 잠시 후 다시 시도해 주세요.",
-      ),
-  });
-  const [materialToDelete, setMaterialToDelete] =
-    useState<LectureMaterial | null>(null);
-  const { mutate: deleteMaterial, isPending: isDeletingMaterial } =
-    useDeleteLectureMaterial(lectureId, {
-      onSuccess: () => {
-        setMaterialToDelete(null);
-        toast.success("자료를 지웠습니다.");
-      },
-      onError: (error) => {
-        setMaterialToDelete(null);
-        toast.error(
-          getApiErrorMessage(error, {
-            preferServerMessage: true,
-            statusMessages: {
-              403: "연사와 학생회만 자료를 지울 수 있습니다.",
-              404: "이미 지워진 자료입니다.",
-            },
-          }) || "자료를 지우지 못했습니다.",
-        );
-      },
-    });
+  const preQuestionActions = usePreQuestionActions(lectureId);
+  const materialActions = useLectureMaterialActions(lectureId);
 
   // 사전질문은 강연 시작 전까지만 쓰고 고칠 수 있습니다. 화면을 연 시각으로 판단합니다.
   const [openedAt] = useState(() => Date.now());
@@ -811,20 +720,16 @@ export default function LectureDetailPage() {
             <LectureMaterialSection
               materials={materials}
               canUpload={isLiveSpeaker}
-              onUpload={uploadMaterial}
-              isUploading={isUploadingMaterial}
-              onDownload={downloadMaterial}
-              downloadingId={
-                isDownloadingMaterial
-                  ? (downloadingMaterial?.materialId ?? null)
-                  : null
-              }
+              onUpload={materialActions.upload}
+              isUploading={materialActions.isUploading}
+              onDownload={materialActions.download}
+              downloadingId={materialActions.downloadingId}
               onDelete={
-                isLiveSpeaker || isAdmin ? setMaterialToDelete : undefined
+                isLiveSpeaker || isAdmin
+                  ? materialActions.requestDelete
+                  : undefined
               }
-              deletingId={
-                isDeletingMaterial ? (materialToDelete?.materialId ?? null) : null
-              }
+              deletingId={materialActions.deletingId}
             />
           )}
 
@@ -834,27 +739,17 @@ export default function LectureDetailPage() {
               questions={preQuestionQuery.data ?? []}
               isLoading={preQuestionQuery.isLoading}
               isError={preQuestionQuery.isError}
-              onCreate={createPreQuestion}
-              isCreating={isCreatingPreQuestion}
-              onUpdate={(preQuestionId, content) =>
-                updatePreQuestion({ preQuestionId, content })
-              }
-              updatingId={
-                isUpdatingPreQuestion
-                  ? (updatingPreQuestion?.preQuestionId ?? null)
-                  : null
-              }
+              onCreate={preQuestionActions.create}
+              isCreating={preQuestionActions.isCreating}
+              onUpdate={preQuestionActions.update}
+              updatingId={preQuestionActions.updatingId}
               // 학생은 시작 전까지 자기 질문을, 학생회는 언제든 지울 수 있습니다.
               onDelete={
                 isAdmin || preQuestionMode === "write"
-                  ? setPreQuestionToDelete
+                  ? preQuestionActions.requestDelete
                   : undefined
               }
-              deletingId={
-                isDeletingPreQuestion
-                  ? (preQuestionToDelete?.preQuestionId ?? null)
-                  : null
-              }
+              deletingId={preQuestionActions.deletingId}
             />
           )}
 
@@ -925,29 +820,29 @@ export default function LectureDetailPage() {
         />
       )}
 
-      {preQuestionToDelete && (
+      {preQuestionActions.deleteTarget && (
         <ConfirmModal
           title="사전질문 삭제"
           message="이 사전질문을 지웁니다. 되돌릴 수 없습니다."
           confirmLabel="삭제"
           confirmVariant="danger"
           pendingLabel="지우는 중"
-          onConfirm={() => deletePreQuestion(preQuestionToDelete.preQuestionId)}
-          onCancel={() => setPreQuestionToDelete(null)}
-          isPending={isDeletingPreQuestion}
+          onConfirm={preQuestionActions.confirmDelete}
+          onCancel={preQuestionActions.cancelDelete}
+          isPending={preQuestionActions.isDeleting}
         />
       )}
 
-      {materialToDelete && (
+      {materialActions.deleteTarget && (
         <ConfirmModal
           title="자료 삭제"
-          message={`${materialToDelete.originalName} 파일을 지웁니다. 되돌릴 수 없습니다.`}
+          message={`${materialActions.deleteTarget.originalName} 파일을 지웁니다. 되돌릴 수 없습니다.`}
           confirmLabel="삭제"
           confirmVariant="danger"
           pendingLabel="지우는 중"
-          onConfirm={() => deleteMaterial(materialToDelete.materialId)}
-          onCancel={() => setMaterialToDelete(null)}
-          isPending={isDeletingMaterial}
+          onConfirm={materialActions.confirmDelete}
+          onCancel={materialActions.cancelDelete}
+          isPending={materialActions.isDeleting}
         />
       )}
     </>
