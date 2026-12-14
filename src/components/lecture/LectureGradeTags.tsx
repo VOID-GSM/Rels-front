@@ -15,9 +15,16 @@ const CARD_VISIBLE_TAG_COUNT = 2;
  * ["3", "2"] → "2·3학년". 셋 다 골랐거나 하나도 고르지 않았으면 "전 학년"입니다.
  * 백엔드는 중점 학년이 비어 있으면 전체 학년으로 봅니다.
  */
+const sortFocusGrades = (focusGrades?: GradeKey[]) =>
+  GRADE_KEYS.filter((grade) => focusGrades?.includes(grade));
+
+/** 하나도 고르지 않았거나 모든 학년을 골랐으면 전 학년 대상입니다. */
+const isAllFocusGrades = (sorted: GradeKey[]) =>
+  sorted.length === 0 || sorted.length === GRADE_KEYS.length;
+
 export const formatFocusGrades = (focusGrades?: GradeKey[]) => {
-  const sorted = GRADE_KEYS.filter((grade) => focusGrades?.includes(grade));
-  if (sorted.length === 0 || sorted.length === GRADE_KEYS.length) {
+  const sorted = sortFocusGrades(focusGrades);
+  if (isAllFocusGrades(sorted)) {
     return "전 학년";
   }
 
@@ -31,7 +38,7 @@ export default function LectureGradeTags({
   className = "",
 }: LectureGradeTagsProps) {
   const gradeText = formatFocusGrades(focusGrades);
-  const isAllGrades = gradeText === "전 학년";
+  const isAllGrades = isAllFocusGrades(sortFocusGrades(focusGrades));
   const tagList = tags ?? [];
 
   if (variant === "card") {
