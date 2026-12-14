@@ -1,4 +1,3 @@
-
 export type LectureStatusType = "OPEN" | "CONFIRMED" | "CLOSED" | "UNCONFIRMED";
 
 /**
@@ -141,7 +140,8 @@ export interface LectureType {
   applicationOpenAt?: string | null;
   /**
    * 중점 학년(오름차순 숫자). 표시용일 뿐 신청을 막지 않습니다.
-   * 비어 있으면 전 학년 대상입니다. 승인 대기 목록처럼 내려오지 않는 응답도 있어 선택값으로 둡니다.
+   * 비어 있으면 전 학년 대상입니다. 지금은 모든 강연 응답에 내려오지만,
+   * 비어 있는 경우와 같게 다루려고 선택값으로 둡니다.
    */
   targetGrades?: number[];
   /** 발표 분류 태그. 최대 LECTURE_TAG_MAX_COUNT개, 1개당 LECTURE_TAG_MAX_LENGTH자. */
