@@ -32,6 +32,21 @@ export interface EnrollmentApplicant {
   requestedAt: string;
 }
 
+/**
+ * 라이브 시청 신청자 한 명 (GET /api/lectures/{id}/live/applications).
+ * appliedAt은 서버가 찍는 오프셋 없는 UTC라 parseServerDateTime으로 읽습니다.
+ */
+export interface LiveApplicant {
+  userId: number;
+  name: string;
+  /** 선생님·졸업생이면 null입니다. */
+  studentNumber: string | null;
+  /** 좌석 신청으로 수강 확정돼 자동 포함된 사람 */
+  enrolled: boolean;
+  /** 수강 확정으로 자동 포함된 사람은 비어 올 수 있습니다. */
+  appliedAt: string | null;
+}
+
 /** 학생회 승인 상태. 학생이 강연을 만들면 PENDING으로 시작합니다. */
 export type LectureApprovalStatusType = "PENDING" | "APPROVED" | "REJECTED";
 
@@ -99,6 +114,8 @@ export interface MyCreatedLecture {
 export interface MyLectureEnrollmentsType {
   enrolledLectures: MyEnrolledLecture[];
   createdLectures: MyCreatedLecture[];
+  /** 라이브만 신청한 강연. 백엔드 응답에 아직 없어서, 없으면 빈 목록처럼 다룹니다. */
+  liveAppliedLectures?: MyEnrolledLecture[];
 }
 
 export interface GradeCapacities {
@@ -157,6 +174,18 @@ export interface LectureType {
    * 서버 로컬 시각(KST) 문자열이라 parseLocalDateTime으로 읽습니다.
    */
   lectureEndDateTime?: string | null;
+  /** 라이브 송출 방식. 백엔드 응답에 아직 없을 수 있고, 없으면 방식 표시를 하지 않습니다. */
+  liveMode?: LiveMode | null;
+  /**
+   * 라이브 시청 신청자 수(수강 확정자 포함). 상세 응답에만 오고, 백엔드에 아직 없을 수 있습니다.
+   * 없으면 인원 표시를 하지 않습니다.
+   */
+  liveApplicantCount?: number;
+  /**
+   * 내가 라이브 시청을 신청했는지. 수강 확정이면 true입니다. 상세 응답에만 오고,
+   * 백엔드에 아직 없을 수 있습니다. 없으면 신청 버튼을 띄우지 않고 지금처럼 동작합니다.
+   */
+  myLiveApplied?: boolean;
   createdAt: string;
 }
 
