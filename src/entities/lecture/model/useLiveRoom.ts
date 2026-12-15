@@ -160,7 +160,13 @@ export const useLiveRoom = (
     }
     if (isStale()) return;
 
-    const next = new Room({ adaptiveStream: true, dynacast: true });
+    // 탭을 닫거나 새로고침하면 바로 방에서 나갑니다. LiveKit은 연결된 시간만큼 차감돼서
+    // SDK 기본값에 기대지 않고 적어 둡니다.
+    const next = new Room({
+      adaptiveStream: true,
+      dynacast: true,
+      disconnectOnPageLeave: true,
+    });
     roomRef.current = next;
 
     const refresh = () => {
