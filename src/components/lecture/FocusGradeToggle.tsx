@@ -8,6 +8,7 @@ export interface FocusGradeToggleProps {
   onToggle: (grade: GradeKey) => void;
   label?: string;
   disabled?: boolean;
+  error?: string;
 }
 
 export default function FocusGradeToggle({
@@ -15,6 +16,7 @@ export default function FocusGradeToggle({
   onToggle,
   label = "중점 학년",
   disabled = false,
+  error,
 }: FocusGradeToggleProps) {
   return (
     <div className="flex flex-col gap-1.5">
@@ -47,9 +49,16 @@ export default function FocusGradeToggle({
           );
         })}
       </div>
-      <p className="text-xs text-gray-500">
-        표시만 되고, 신청은 모든 학년이 할 수 있습니다.
-      </p>
+      {error ? (
+        <p role="alert" className="text-xs text-error">
+          {error}
+        </p>
+      ) : (
+        <p className="text-xs text-gray-500">
+          고르지 않으면 전 학년 대상으로 표시됩니다. 표시만 되고, 신청은 모든
+          학년이 할 수 있습니다.
+        </p>
+      )}
     </div>
   );
 }

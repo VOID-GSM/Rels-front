@@ -150,7 +150,11 @@ export default function LectureForm({
         />
 
         {/* 둘 다 표시용 선택 항목입니다. 백엔드 필드가 생기기 전까지 요청에는 넣지 않습니다. */}
-        <FocusGradeToggle value={focusGrades} onToggle={toggleFocusGrade} />
+        <FocusGradeToggle
+          value={focusGrades}
+          onToggle={toggleFocusGrade}
+          error={errors.focusGrades}
+        />
 
         <TagInput
           tags={tags}
@@ -222,6 +226,7 @@ export default function LectureForm({
               onChange={(e) => {
                 setGrade1(e.target.value);
                 clearError("grade1");
+                clearError("focusGrades");
               }}
               error={errors.grade1}
             />
@@ -234,6 +239,7 @@ export default function LectureForm({
               onChange={(e) => {
                 setGrade2(e.target.value);
                 clearError("grade2");
+                clearError("focusGrades");
               }}
               error={errors.grade2}
             />
@@ -246,6 +252,7 @@ export default function LectureForm({
               onChange={(e) => {
                 setGrade3(e.target.value);
                 clearError("grade3");
+                clearError("focusGrades");
               }}
               error={errors.grade3}
             />

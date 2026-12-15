@@ -46,6 +46,9 @@ export interface LectureFormData {
   applicationOpenAt?: string | null;
   speakerIds?: number[];
   durationMinutes?: number;
+  /** 중점 학년 숫자 배열. 빈 배열이면 전 학년 대상입니다. */
+  targetGrades?: number[];
+  tags?: string[];
 }
 
 export type FormErrors = {
@@ -60,4 +63,5 @@ export type FormErrors = {
   lectureTime?: string;
   applicationDeadline?: string;
   applicationOpenAt?: string;
+  focusGrades?: string;
 };

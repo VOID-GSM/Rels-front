@@ -28,6 +28,10 @@ interface CreateLectureReqType {
   speakerIds?: number[];
   /** 진행 시간(분). 60 또는 120만 받고, 빼면 60분입니다. */
   durationMinutes?: number;
+  /** 중점 학년(1~3). 빈 배열이면 전 학년 대상입니다. 수정에서 빼면 기존 값을 유지합니다. */
+  targetGrades?: number[];
+  /** 발표 분류 태그. 서버가 앞뒤 공백·맨 앞 #·대소문자만 다른 중복을 정리합니다. */
+  tags?: string[];
 }
 
 const createLecture = (data: CreateLectureReqType): Promise<LectureType> => {
