@@ -1,5 +1,3 @@
-import type { GradeKey } from "@/shared/lib/gradeCapacity";
-
 export type LectureStatusType = "OPEN" | "CONFIRMED" | "CLOSED" | "UNCONFIRMED";
 
 /**
@@ -141,21 +139,24 @@ export interface LectureType {
    */
   applicationOpenAt?: string | null;
   /**
-   * 중점 학년. 표시용일 뿐 신청을 막지 않습니다.
-   * 백엔드 응답에 아직 없습니다. 내려오기 시작하면 화면이 저절로 켜집니다.
-   * 필드 이름은 백엔드와 맞춰야 하는 임시 이름입니다.
+   * 중점 학년(오름차순 숫자). 표시용일 뿐 신청을 막지 않습니다.
+   * 비어 있으면 전 학년 대상입니다. 지금은 모든 강연 응답에 내려오지만,
+   * 비어 있는 경우와 같게 다루려고 선택값으로 둡니다.
    */
-  focusGrades?: GradeKey[];
-  /**
-   * 발표 분류 태그. 최대 LECTURE_TAG_MAX_COUNT개, 1개당 LECTURE_TAG_MAX_LENGTH자.
-   * 백엔드 응답에 아직 없습니다. 내려오기 시작하면 화면이 저절로 켜집니다.
-   * 필드 이름은 백엔드와 맞춰야 하는 임시 이름입니다.
-   */
+  targetGrades?: number[];
+  /** 발표 분류 태그. 최대 LECTURE_TAG_MAX_COUNT개, 1개당 LECTURE_TAG_MAX_LENGTH자. */
   tags?: string[];
   /** 사전질문을 받는 강연인지. 상세 응답에만 옵니다. */
   preQuestionEnabled?: boolean;
   /** 연사가 올린 강연 자료. 상세 응답에만 옵니다. */
   materials?: LectureMaterial[];
+  /** 진행 시간(분). 60 또는 120이고, 예전 강연은 서버가 60으로 채워 줍니다. */
+  durationMinutes?: number;
+  /**
+   * 끝나는 시각(시작 + 진행 시간). 이 시각이 지나면 서버가 강연을 자동으로 종료합니다.
+   * 서버 로컬 시각(KST) 문자열이라 parseLocalDateTime으로 읽습니다.
+   */
+  lectureEndDateTime?: string | null;
   createdAt: string;
 }
 

@@ -25,7 +25,9 @@ import {
   formatEnrollmentOpenAt,
   isBeforeOpen,
 } from "@/shared/lib/enrollmentWindow";
-import { GRADE_KEYS } from "@/shared/lib/gradeCapacity";
+import { toLectureDuration } from "@/constants/lecture";
+import { GRADE_KEYS, toGradeKeys } from "@/shared/lib/gradeCapacity";
+import { getApiErrorMessage } from "@/shared/lib/getApiErrorMessage";
 
 /** 개설자가 비워 둔 항목도 학생회가 알아볼 수 있게 자리를 남깁니다. */
 function DetailRow({ label, value }: { label: string; value: string }) {
@@ -105,8 +107,8 @@ export default function PendingLectureCard({
         setMode("view");
         toast.success("강연을 수정했습니다.");
       },
-      onError: () =>
-        toast.error("수정하지 못했습니다. 잠시 후 다시 시도해 주세요."),
+      onError: (error) =>
+        toast.error(getApiErrorMessage(error, { preferServerMessage: true })),
     });
   };
 
@@ -138,9 +140,10 @@ export default function PendingLectureCard({
               lectureLocation: lecture.lectureLocation ?? "",
               lectureDate: lecture.lectureDate ?? "",
               lectureTime: lecture.lectureTime ?? "",
+              durationMinutes: toLectureDuration(lecture.durationMinutes),
               applicationDeadline: lecture.applicationDeadline ?? "",
               applicationOpenAt: lecture.applicationOpenAt ?? "",
-              focusGrades: lecture.focusGrades ?? [],
+              focusGrades: toGradeKeys(lecture.targetGrades),
               tags: lecture.tags ?? [],
               // 서버가 내려주는 speakers에는 개설자도 들어 있어서 빼고 넘깁니다.
               speakers: (lecture.speakers ?? []).filter(

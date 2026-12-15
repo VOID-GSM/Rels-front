@@ -61,11 +61,13 @@ import {
   useGetLiveStatus,
   useGetPreQuestions,
   useGetMyPreQuestions,
-  useGradeTagPreview,
-  withGradeTagPreview,
 } from "@/entities/lecture";
-import { LECTURE_STATUS_TO_BADGE } from "@/constants/lecture";
 import {
+  DEFAULT_LECTURE_DURATION_MINUTES,
+  LECTURE_STATUS_TO_BADGE,
+} from "@/constants/lecture";
+import {
+  addMinutesToTime,
   formatLectureDate,
   formatLectureTime,
 } from "@/shared/lib/formatLectureSchedule";
@@ -78,6 +80,7 @@ import {
 import {
   getUserGrade,
   hasNoGradeSeat as checkNoGradeSeat,
+  toGradeKeys,
   usesGradeCapacity,
 } from "@/shared/lib/gradeCapacity";
 import { getApiErrorMessage } from "@/shared/lib/getApiErrorMessage";
@@ -265,17 +268,9 @@ export default function LectureDetailPage() {
   // 사전질문은 강연 시작 전까지만 쓰고 고칠 수 있습니다. 화면을 연 시각으로 판단합니다.
   const [openedAt] = useState(() => Date.now());
 
-  // 중점 학년·태그 미리보기(개발 서버 전용). 서버 렌더·hydration 때는 false로 두고,
-  // hydration이 끝난 뒤 클라이언트 값(URL)으로 다시 그려서 불일치가 나지 않습니다.
-  const isGradeTagPreview = useGradeTagPreview();
-
   if (isNaN(lectureId)) return notFound();
   if (!accessToken || isLoading) return <Spinner />;
   if (!lecture) return notFound();
-
-  const gradeTagSource = isGradeTagPreview
-    ? withGradeTagPreview(lecture)
-    : lecture;
 
   const isCreator = user?.userId === lecture.creatorId;
   // 연사자는 자기 강연에 신청할 수 없습니다. 서버도 403으로 막습니다.
@@ -386,9 +381,22 @@ export default function LectureDetailPage() {
 
   // 제목 아래는 강연자 한 줄, 그 아래 "언제·어디서" 한 줄로만 둡니다. 마감 일시는
   // 신청 버튼 아래로 내려서 상단이 값 목록처럼 보이지 않게 합니다.
+  // "16:30–17:30 · 60분". 끝나는 시각은 서버가 계산한 lectureEndDateTime을 쓰고,
+  // 없으면 종료 판정(getLectureEndTime)과 같게 "시작 + 진행 시간"으로 셉니다.
+  const startTimeText = formatLectureTime(lecture.lectureTime);
+  const endTimeText = formatLectureTime(
+    lecture.lectureEndDateTime?.split("T")[1] ??
+      addMinutesToTime(
+        lecture.lectureTime,
+        lecture.durationMinutes ?? DEFAULT_LECTURE_DURATION_MINUTES,
+      ),
+  );
   const scheduleText = [
     formatLectureDate(lecture.lectureDate),
-    formatLectureTime(lecture.lectureTime),
+    startTimeText && endTimeText
+      ? `${startTimeText}–${endTimeText}`
+      : startTimeText,
+    lecture.durationMinutes ? `· ${lecture.durationMinutes}분` : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -534,8 +542,8 @@ export default function LectureDetailPage() {
           <LectureGradeTags
             variant="detail"
             className="mt-4"
-            focusGrades={gradeTagSource.focusGrades}
-            tags={gradeTagSource.tags}
+            focusGrades={toGradeKeys(lecture.targetGrades)}
+            tags={lecture.tags}
           />
 
           {/* 승인 전이면 자리·마감 숫자보다 이게 먼저 읽혀야 합니다. */}

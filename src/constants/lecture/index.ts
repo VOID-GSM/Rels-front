@@ -8,6 +8,14 @@ export const PRE_QUESTION_MAX_LENGTH = 200;
 export const LECTURE_MATERIAL_MAX_COUNT = 10;
 export const LECTURE_MATERIAL_MAX_BYTES = 50 * 1024 * 1024;
 export const LECTURE_MATERIAL_EXTENSIONS = ["ppt", "pptx", "pdf"] as const;
+/** 강연 진행 시간(분). 서버는 이 두 값만 받습니다. */
+export const LECTURE_DURATION_OPTIONS = [60, 120] as const;
+export type LectureDurationMinutes = (typeof LECTURE_DURATION_OPTIONS)[number];
+export const DEFAULT_LECTURE_DURATION_MINUTES: LectureDurationMinutes = 60;
+/** 서버 값을 폼이 고를 수 있는 진행 시간으로 맞춥니다. 모르는 값이면 기본 60분입니다. */
+export const toLectureDuration = (minutes?: number | null): LectureDurationMinutes =>
+  LECTURE_DURATION_OPTIONS.find((option) => option === minutes) ??
+  DEFAULT_LECTURE_DURATION_MINUTES;
 /** 발표 분류 태그는 강연 하나에 최대 5개, 1개당 10자까지. */
 export const LECTURE_TAG_MAX_COUNT = 5;
 export const LECTURE_TAG_MAX_LENGTH = 10;

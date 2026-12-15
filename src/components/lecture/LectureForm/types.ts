@@ -1,5 +1,6 @@
 import type { UserSummary } from "@/entities/user";
 import type { GradeKey } from "@/shared/lib/gradeCapacity";
+import type { LectureDurationMinutes } from "@/constants/lecture";
 
 export interface LectureFormValues {
   title: string;
@@ -12,6 +13,8 @@ export interface LectureFormValues {
   lectureLocation: string;
   lectureDate: string;
   lectureTime: string;
+  /** 진행 시간(분). 시작 + 진행 시간이 지나면 강연이 자동으로 종료됩니다. */
+  durationMinutes: LectureDurationMinutes;
   /** "YYYY-MM-DDTHH:mm". 사용자가 고른 로컬 시각 그대로입니다. */
   applicationDeadline: string;
   /**
@@ -48,6 +51,10 @@ export interface LectureFormData {
   applicationOpenAt?: string | null;
   speakerIds?: number[];
   preQuestionEnabled?: boolean;
+  durationMinutes?: number;
+  /** 중점 학년 숫자 배열. 빈 배열이면 전 학년 대상입니다. */
+  targetGrades?: number[];
+  tags?: string[];
 }
 
 export type FormErrors = {
@@ -62,4 +69,5 @@ export type FormErrors = {
   lectureTime?: string;
   applicationDeadline?: string;
   applicationOpenAt?: string;
+  focusGrades?: string;
 };

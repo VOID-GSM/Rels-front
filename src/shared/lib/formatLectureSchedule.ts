@@ -25,6 +25,16 @@ export function formatLectureTime(time?: string | null) {
   return `${hour}:${minute}`;
 }
 
+/** "16:30" + 60분 → "17:30". 자정을 넘기면 다음 날 시각으로 돌립니다. 못 읽으면 빈 문자열. */
+export function addMinutesToTime(time: string | null | undefined, minutes: number) {
+  const [hour, minute] = (time ?? "").split(":").map(Number);
+  if (!time || Number.isNaN(hour) || Number.isNaN(minute)) return "";
+
+  const total = (((hour * 60 + minute + minutes) % 1440) + 1440) % 1440;
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
+}
+
 /**
  * "2026-08-28T18:00:00" → "8월 28일 (금) 18:00"
  * 마감 일시는 사용자가 입력한 로컬 시각이라 문자열을 그대로 쪼갭니다.

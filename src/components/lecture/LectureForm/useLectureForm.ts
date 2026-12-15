@@ -10,6 +10,8 @@ import {
   LECTURE_TAG_MAX_COUNT,
   LECTURE_TAG_MAX_LENGTH,
   LECTURE_TAG_SEPARATOR,
+  DEFAULT_LECTURE_DURATION_MINUTES,
+  type LectureDurationMinutes,
   type LectureTagAddOutcome,
   type LectureTagAddResult,
 } from "@/constants/lecture";
@@ -19,7 +21,7 @@ import {
 } from "@/shared/lib/enrollmentWindow";
 import { parseLocalDateTime } from "@/shared/lib/serverDateTime";
 import type { UserSummary } from "@/entities/user";
-import type { GradeKey } from "@/shared/lib/gradeCapacity";
+import { GRADE_KEYS, type GradeKey } from "@/shared/lib/gradeCapacity";
 import type { LectureFormValues, LectureFormData, FormErrors } from "./types";
 
 const DEFAULT_VALUES: LectureFormValues = {
@@ -33,6 +35,7 @@ const DEFAULT_VALUES: LectureFormValues = {
   lectureLocation: "",
   lectureDate: "",
   lectureTime: "",
+  durationMinutes: DEFAULT_LECTURE_DURATION_MINUTES,
   applicationDeadline: "",
   applicationOpenAt: "",
   speakers: [],
@@ -83,6 +86,17 @@ export function useLectureForm(
   );
   const [lectureDate, setLectureDate] = useState(init.lectureDate ?? "");
   const [lectureTime, setLectureTime] = useState(init.lectureTime ?? "");
+  const [durationMinutes, setDurationMinutes] = useState<LectureDurationMinutes>(
+    init.durationMinutes ?? DEFAULT_LECTURE_DURATION_MINUTES,
+  );
+  // 서버가 강연이 시작된 뒤에는 진행 시간을 못 바꾸게 막아서, 수정 화면을 연 시점에 잠급니다.
+  const [isDurationLocked] = useState(() => {
+    if (!initialValues?.lectureDate || !initialValues?.lectureTime) return false;
+    const startAt = parseLocalDateTime(
+      `${initialValues.lectureDate}T${initialValues.lectureTime}`,
+    );
+    return startAt !== null && startAt.getTime() <= Date.now();
+  });
   const [applicationDeadline, setApplicationDeadline] = useState(
     init.applicationDeadline ?? "",
   );
@@ -110,6 +124,7 @@ export function useLectureForm(
   };
 
   const toggleFocusGrade = (grade: GradeKey) => {
+    clearError("focusGrades");
     setFocusGrades((prev) =>
       prev.includes(grade) ? prev.filter((g) => g !== grade) : [...prev, grade],
     );
@@ -224,6 +239,24 @@ export function useLectureForm(
           next.grade3 = message;
           capacityToastMessage = message;
         }
+      }
+    }
+
+    // 학년별 정원에서 0명인 학년은 신청할 수 없어서, 서버가 중점 학년으로 받지 않습니다.
+    if (capacityMode === "grade") {
+      const gradeCapacity: Record<GradeKey, string> = {
+        "1": grade1,
+        "2": grade2,
+        "3": grade3,
+      };
+      const closedFocusGrades = GRADE_KEYS.filter(
+        (grade) =>
+          focusGrades.includes(grade) && Number(gradeCapacity[grade]) === 0,
+      );
+      if (closedFocusGrades.length > 0) {
+        const message = `정원이 0명인 ${closedFocusGrades.join("·")}학년은 중점 학년으로 고를 수 없습니다.`;
+        next.focusGrades = message;
+        capacityToastMessage = capacityToastMessage ?? message;
       }
     }
 
@@ -383,7 +416,12 @@ export function useLectureForm(
         : null,
     speakerIds: speakers.map((speaker) => speaker.userId),
     preQuestionEnabled,
-    // focusGrades, tags는 백엔드 필드가 생기기 전까지 요청에 넣지 않습니다.
+    durationMinutes,
+    // 폼에 든 값을 늘 그대로 보냅니다. 모두 지웠으면 빈 배열로 보내 서버 값도 비웁니다.
+    targetGrades: GRADE_KEYS.filter((grade) => focusGrades.includes(grade)).map(
+      Number,
+    ),
+    tags,
   });
 
   return {
@@ -398,6 +436,7 @@ export function useLectureForm(
       lectureLocation,
       lectureDate,
       lectureTime,
+      durationMinutes,
       applicationDeadline,
       useCustomOpenAt,
       applicationOpenAt,
@@ -416,6 +455,7 @@ export function useLectureForm(
       setLectureLocation,
       setLectureDate,
       setLectureTime,
+      setDurationMinutes,
       setApplicationDeadline,
       setUseCustomOpenAt,
       setApplicationOpenAt,
@@ -430,6 +470,7 @@ export function useLectureForm(
     errors,
     clearError,
     handleModeChange,
+    isDurationLocked,
     validate,
     buildSubmitData,
   };
