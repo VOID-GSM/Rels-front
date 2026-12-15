@@ -151,6 +151,13 @@ export default function LectureLivePage() {
   const isLive = status?.live ?? false;
 
   if (isLive && !hasSeenLive) setHasSeenLive(true);
+  // 방송이 꺼지면 입장도 풀어서, 다시 켜졌을 때 자동으로 접속하지 않고 입장 버튼부터 보이게 합니다.
+  // 켜짐 → 꺼짐으로 바뀔 때만 풉니다. 연사가 시작을 누른 직후(아직 꺼짐)에는 그대로 둡니다.
+  const [prevIsLive, setPrevIsLive] = useState(isLive);
+  if (isLive !== prevIsLive) {
+    setPrevIsLive(isLive);
+    if (!isLive) setHasJoined(false);
+  }
 
   // 송출하지 못한 채 남은 트랙을 끕니다. 끄지 않으면 브라우저의 캠·화면 공유 표시가 계속 켜져 있습니다.
   const stopPendingTracks = useCallback(() => {
