@@ -67,6 +67,27 @@ export type SignupUserType = Exclude<UserType, "STUDENT">;
 // Google·카카오 가입 승인 상태. 학생회가 수락하기 전에는 PENDING입니다.
 export type SignupStatusType = "PENDING" | "APPROVED" | "REJECTED";
 
+// 학생회가 보는 Google·카카오 가입 신청 한 건 (GET /api/admin/signup-requests 항목)
+export interface SignupRequestType {
+  userId: number;
+  name: string;
+  userType: SignupUserType;
+  provider: SocialProvider;
+  // 카카오 가입자는 이메일이 없습니다.
+  email: string | null;
+  status: SignupStatusType;
+  // 오프셋 없는 UTC라 parseServerDateTime/formatServerDateTime으로 읽는다.
+  requestedAt: string;
+  // 거절된 신청에만 채워집니다.
+  rejectionReason: string | null;
+}
+
+// 가입 신청 승인·거절 요청. PENDING은 보낼 수 없고, 거절 사유는 최대 200자입니다.
+export interface SignupDecisionReqType {
+  status: Exclude<SignupStatusType, "PENDING">;
+  rejectionReason?: string;
+}
+
 // 가입 폼에서 사용자가 고르는 값입니다.
 export interface SocialSignupFormType {
   userType: SignupUserType;
