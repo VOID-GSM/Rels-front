@@ -1,5 +1,7 @@
 export const SIGNUP_NAME_MAX_LENGTH = 20;
 
+export const SIGNUP_REJECTION_REASON_MAX_LENGTH = 200;
+
 export const SIGNUP_USER_TYPE_LABEL = {
   TEACHER: "선생님",
   GRADUATE: "졸업생",
