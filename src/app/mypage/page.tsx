@@ -81,21 +81,41 @@ export default function MyPage() {
       .join(" · "),
   }));
 
-  const myEnrolledLectures: MyPageLectureItem[] = (
-    myLectureEnrollments?.enrolledLectures ?? []
-  ).map((lecture) => ({
-    ...lecture,
-    meta: [
-      lecture.creatorStudentNumber
-        ? `${lecture.creatorStudentNumber} ${lecture.creatorName}`
-        : lecture.creatorName,
-      ENROLLMENT_STATUS_LABEL[
-        lecture.enrollmentStatus as keyof typeof ENROLLMENT_STATUS_LABEL
-      ] ?? lecture.enrollmentStatus,
-    ]
-      .filter(Boolean)
-      .join(" · "),
-  }));
+  const enrolledLectures = myLectureEnrollments?.enrolledLectures ?? [];
+  const enrolledLectureIds = new Set(
+    enrolledLectures.map((lecture) => lecture.lectureId),
+  );
+  // 라이브만 신청한 강연. 자리 신청과 겹치면 자리 신청 쪽만 보여 줍니다.
+  const liveOnlyLectures = (
+    myLectureEnrollments?.liveAppliedLectures ?? []
+  ).filter((lecture) => !enrolledLectureIds.has(lecture.lectureId));
+
+  const toCreatorText = (lecture: {
+    creatorName: string;
+    creatorStudentNumber?: string;
+  }) =>
+    lecture.creatorStudentNumber
+      ? `${lecture.creatorStudentNumber} ${lecture.creatorName}`
+      : lecture.creatorName;
+
+  const myEnrolledLectures: MyPageLectureItem[] = [
+    ...enrolledLectures.map((lecture) => ({
+      ...lecture,
+      meta: [
+        toCreatorText(lecture),
+        ENROLLMENT_STATUS_LABEL[
+          lecture.enrollmentStatus as keyof typeof ENROLLMENT_STATUS_LABEL
+        ] ?? lecture.enrollmentStatus,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    })),
+    ...liveOnlyLectures.map((lecture) => ({
+      ...lecture,
+      meta: [toCreatorText(lecture), "라이브"].filter(Boolean).join(" · "),
+      liveOnly: true,
+    })),
+  ];
 
   const handleConfirmDelete = () => {
     if (deleteTargetId === null) return;

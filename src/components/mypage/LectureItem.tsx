@@ -12,6 +12,8 @@ import { isAfterDeadline } from "@/shared/lib/enrollmentWindow";
 
 export type MyPageLectureItem = (MyCreatedLecture | MyEnrolledLecture) & {
   meta?: string;
+  /** 자리 없이 라이브만 신청한 강연. 자리 신청 취소로는 뺄 수 없어서 버튼을 두지 않습니다. */
+  liveOnly?: boolean;
 };
 
 export default function LectureItem({
@@ -53,6 +55,7 @@ export default function LectureItem({
     isAfterDeadline(lecture.applicationDeadline);
   // 연사자로 참여하는 강연도 이 목록에 섞여 옵니다. 삭제는 개설자만 할 수 있습니다.
   const isSpeakerOnly = "creator" in lecture && lecture.creator === false;
+  const isActionLocked = isEnrollmentRejected || isSpeakerOnly || isCancelClosed;
 
   return (
     <li
@@ -90,7 +93,8 @@ export default function LectureItem({
           </span>
         )}
       </Link>
-      {isEnrollmentRejected || isSpeakerOnly || isCancelClosed ? (
+      {/* 라이브 신청 취소는 강연 상세에서 합니다. */}
+      {lecture.liveOnly ? null : isActionLocked ? (
         <span className="shrink-0 px-2 py-1 text-xs font-semibold text-gray-400">
           {isSpeakerOnly ? "연사자" : isEnrollmentRejected ? "거절됨" : "마감"}
         </span>
