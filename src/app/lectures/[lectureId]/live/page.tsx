@@ -131,6 +131,9 @@ export default function LectureLivePage() {
   const pendingTracksRef = useRef<LocalTrack[]>([]);
   // 재접속하면 새 방에 들어가므로, 연사가 켜 두었던 마이크·캠을 다시 켜려고 기억합니다.
   const desiredRef = useRef({ mic: true, cam: true });
+  // LiveKit은 방에 연결돼 있는 시간만큼 차감돼서, 방송이 켜져 있어도 입장을 눌러야 접속합니다.
+  // 연사는 "방송 시작"을 누르는 것이 곧 입장입니다.
+  const [hasJoined, setHasJoined] = useState(false);
   // 같은 모드 변경을 실패할 때마다 다시 보내지 않도록 마지막 요청을 기억합니다.
   const requestedModeRef = useRef<LiveMode | null>(null);
 
@@ -196,7 +199,7 @@ export default function LectureLivePage() {
     startAudio,
     refreshTracks,
   } = useLiveRoom(lectureId, {
-    enabled: isLive && !isKnownIneligible,
+    enabled: isLive && !isKnownIneligible && hasJoined,
     onConnected,
   });
 
@@ -301,7 +304,13 @@ export default function LectureLivePage() {
       cam: selectedMode !== "SCREEN",
     };
     requestedModeRef.current = selectedMode;
-    startLive(selectedMode, { onError: stopPendingTracks });
+    setHasJoined(true);
+    startLive(selectedMode, {
+      onError: () => {
+        stopPendingTracks();
+        setHasJoined(false);
+      },
+    });
   };
 
   const handleToggleMic = async () => {
@@ -439,6 +448,34 @@ export default function LectureLivePage() {
         title="아직 방송 전이에요"
         description="방송이 시작되면 이 화면이 저절로 켜져요."
       />
+    );
+  } else if (!hasJoined) {
+    center = isSpeaker ? (
+      <StageNotice
+        title="방송이 켜져 있어요"
+        description="이어서 송출하려면 다시 들어와 주세요. 화면 공유는 들어온 뒤 다시 켜야 해요."
+      >
+        <button
+          type="button"
+          onClick={() => setHasJoined(true)}
+          className={stageButtonClass}
+        >
+          방송 이어가기
+        </button>
+      </StageNotice>
+    ) : (
+      <StageNotice
+        title="방송 중이에요"
+        description="입장하면 방송에 연결돼요."
+      >
+        <button
+          type="button"
+          onClick={() => setHasJoined(true)}
+          className={stageButtonClass}
+        >
+          입장
+        </button>
+      </StageNotice>
     );
   } else if (state === "forbidden") {
     center = ineligibleNotice;
