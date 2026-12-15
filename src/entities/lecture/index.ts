@@ -5,6 +5,7 @@ export type {
   GradeCapacities,
   EnrollmentStatusType,
   EnrollmentApplicant,
+  LiveApplicant,
   EnrollmentDecisionRequest,
   LectureSpeaker,
   LectureEnrollmentsType,
@@ -48,6 +49,9 @@ export type { LiveMode, LiveStatusType, LiveTokenType } from "./model/types";
 export { useGetLiveStatus } from "./model/useGetLiveStatus";
 export { useStartLive } from "./model/useStartLive";
 export { useEndLive } from "./model/useEndLive";
+export { useGetLiveApplicants } from "./model/useGetLiveApplicants";
+export { useApplyLive } from "./model/useApplyLive";
+export { useCancelLiveApplication } from "./model/useCancelLiveApplication";
 export { useLiveRoom } from "./model/useLiveRoom";
 export type {
   LiveConnectionState,

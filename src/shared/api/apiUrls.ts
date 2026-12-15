@@ -32,6 +32,10 @@ export const lectureUrl = {
   startLive: (id: number) => `/api/lectures/${id}/live/start`,
   endLive: (id: number) => `/api/lectures/${id}/live/end`,
   issueLiveToken: (id: number) => `/api/lectures/${id}/live/token`,
+  // 라이브 시청 신청: 신청, 취소, 신청자 목록(연사·학생회, 수강 확정자 포함)
+  applyLive: (id: number) => `/api/lectures/${id}/live/applications`,
+  cancelLiveApplication: (id: number) => `/api/lectures/${id}/live/applications`,
+  getLiveApplicants: (id: number) => `/api/lectures/${id}/live/applications`,
   // 사전질문: 전체(연사·학생회), 내 질문, 작성·수정·삭제
   getPreQuestions: (id: number) => `/api/lectures/${id}/pre-questions`,
   getMyPreQuestions: (id: number) => `/api/lectures/${id}/pre-questions/me`,
