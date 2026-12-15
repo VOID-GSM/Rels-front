@@ -9,6 +9,7 @@ import {
 } from "react";
 import { notFound, useParams } from "next/navigation";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { toast } from "sonner";
 import type { LocalTrack, Room } from "livekit-client";
 import useAuthStore from "@/stores/authStore";
@@ -33,7 +34,11 @@ import {
   useStartLive,
 } from "@/entities/lecture";
 import type { LiveMode, LiveTokenType } from "@/entities/lecture";
-import { LIVE_MODE_LABEL, LIVE_MODE_OPTIONS } from "@/constants/lecture";
+import {
+  DEFAULT_LIVE_MODE,
+  LIVE_MODE_LABEL,
+  LIVE_MODE_OPTIONS,
+} from "@/constants/lecture";
 import { getApiErrorMessage } from "@/shared/lib/getApiErrorMessage";
 import { parseLocalDateTime } from "@/shared/lib/serverDateTime";
 
@@ -110,7 +115,11 @@ export default function LectureLivePage() {
   const { data: status, refetch: refetchStatus } = useGetLiveStatus(lectureId);
   const now = useNow();
 
-  const [selectedMode, setSelectedMode] = useState<LiveMode>("BOTH");
+  // 연사가 고르기 전에는 강연에 정해 둔 송출 방식을 씁니다. 강연을 비동기로 받아서
+  // 초기값으로 넣지 않고 그때그때 꺼내 씁니다.
+  const [selectedMode, setSelectedMode] = useState<LiveMode | null>(null);
+  const broadcastMode: LiveMode =
+    selectedMode ?? lecture?.liveMode ?? DEFAULT_LIVE_MODE;
   const [showEndModal, setShowEndModal] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   // 이 화면에서 방송이 켜진 것을 한 번이라도 봤는지. 꺼졌을 때 "방송 전"과 "끝났어요"를 가릅니다.
@@ -127,13 +136,15 @@ export default function LectureLivePage() {
   const isSpeaker =
     lecture?.speakers?.some((speaker) => speaker.userId === user?.userId) ??
     lecture?.creatorId === user?.userId;
-  // 내 신청 상태가 내려왔는데 확정이 아니면 접속을 시도하지 않고 바로 안내합니다.
+  // 내 신청 상태가 내려왔는데 확정도 아니고 라이브 신청도 안 했으면 접속을 시도하지
+  // 않고 바로 안내합니다.
   const isKnownIneligible =
     !!lecture &&
     !isSpeaker &&
     !isAdmin &&
     lecture.myEnrollmentStatus !== undefined &&
-    lecture.myEnrollmentStatus !== "ENROLLED";
+    lecture.myEnrollmentStatus !== "ENROLLED" &&
+    lecture.myLiveApplied !== true;
   const isLive = status?.live ?? false;
 
   if (isLive && !hasSeenLive) setHasSeenLive(true);
@@ -279,7 +290,7 @@ export default function LectureLivePage() {
   const handleStart = async () => {
     let prepared: LocalTrack[];
     try {
-      prepared = await prepareLiveTracks(selectedMode);
+      prepared = await prepareLiveTracks(broadcastMode);
     } catch {
       toast.error("화면 공유나 캠을 켜지 못했어요. 브라우저 권한을 확인해 주세요.");
       return;
@@ -287,10 +298,10 @@ export default function LectureLivePage() {
     pendingTracksRef.current = prepared;
     desiredRef.current = {
       mic: prepared.some((track) => track.kind === "audio"),
-      cam: selectedMode !== "SCREEN",
+      cam: broadcastMode !== "SCREEN",
     };
-    requestedModeRef.current = selectedMode;
-    startLive(selectedMode, { onError: stopPendingTracks });
+    requestedModeRef.current = broadcastMode;
+    startLive(broadcastMode, { onError: stopPendingTracks });
   };
 
   const handleToggleMic = async () => {
@@ -366,12 +377,23 @@ export default function LectureLivePage() {
     .join(", ");
   const canEnd = isLive && (isSpeaker || isAdmin);
 
-  const ineligibleNotice = (
-    <StageNotice
-      title="수강이 확정된 학생만 볼 수 있어요"
-      description="학생회가 신청을 확정하면 이 화면에서 방송을 볼 수 있어요."
-    />
-  );
+  // 라이브 시청 신청을 모르는 서버(myLiveApplied 없음)면 예전 안내를 그대로 둡니다.
+  const ineligibleNotice =
+    lecture.myLiveApplied === undefined ? (
+      <StageNotice
+        title="수강이 확정된 학생만 볼 수 있어요"
+        description="학생회가 신청을 확정하면 이 화면에서 방송을 볼 수 있어요."
+      />
+    ) : (
+      <StageNotice
+        title="라이브 시청을 신청한 학생만 볼 수 있어요"
+        description="강연 상세에서 라이브 시청을 신청하면 강연 시작 10분 전부터 볼 수 있어요."
+      >
+        <Link href={`/lectures/${lectureId}`} className={stageButtonClass}>
+          라이브 신청하러 가기
+        </Link>
+      </StageNotice>
+    );
 
   let center: ReactNode = null;
   if (isKnownIneligible) {
@@ -394,10 +416,10 @@ export default function LectureLivePage() {
               key={mode}
               type="button"
               role="radio"
-              aria-checked={selectedMode === mode}
+              aria-checked={broadcastMode === mode}
               onClick={() => setSelectedMode(mode)}
               className={`focusable cursor-pointer rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors ${
-                selectedMode === mode
+                broadcastMode === mode
                   ? "bg-gray-600 text-white"
                   : "text-gray-400 hover:text-white"
               }`}
