@@ -11,6 +11,7 @@ import {
   LECTURE_TAG_MAX_LENGTH,
   LECTURE_TAG_SEPARATOR,
   DEFAULT_LECTURE_DURATION_MINUTES,
+  DEFAULT_LIVE_MODE,
   type LectureDurationMinutes,
   type LectureTagAddOutcome,
   type LectureTagAddResult,
@@ -21,6 +22,7 @@ import {
 } from "@/shared/lib/enrollmentWindow";
 import { parseLocalDateTime } from "@/shared/lib/serverDateTime";
 import type { UserSummary } from "@/entities/user";
+import type { LiveMode } from "@/entities/lecture";
 import { GRADE_KEYS, type GradeKey } from "@/shared/lib/gradeCapacity";
 import type { LectureFormValues, LectureFormData, FormErrors } from "./types";
 
@@ -36,6 +38,7 @@ const DEFAULT_VALUES: LectureFormValues = {
   lectureDate: "",
   lectureTime: "",
   durationMinutes: DEFAULT_LECTURE_DURATION_MINUTES,
+  liveMode: DEFAULT_LIVE_MODE,
   applicationDeadline: "",
   applicationOpenAt: "",
   speakers: [],
@@ -97,6 +100,9 @@ export function useLectureForm(
     );
     return startAt !== null && startAt.getTime() <= Date.now();
   });
+  const [liveMode, setLiveMode] = useState<LiveMode>(
+    init.liveMode ?? DEFAULT_LIVE_MODE,
+  );
   const [applicationDeadline, setApplicationDeadline] = useState(
     init.applicationDeadline ?? "",
   );
@@ -417,6 +423,7 @@ export function useLectureForm(
     speakerIds: speakers.map((speaker) => speaker.userId),
     preQuestionEnabled,
     durationMinutes,
+    liveMode,
     // 폼에 든 값을 늘 그대로 보냅니다. 모두 지웠으면 빈 배열로 보내 서버 값도 비웁니다.
     targetGrades: GRADE_KEYS.filter((grade) => focusGrades.includes(grade)).map(
       Number,
@@ -437,6 +444,7 @@ export function useLectureForm(
       lectureDate,
       lectureTime,
       durationMinutes,
+      liveMode,
       applicationDeadline,
       useCustomOpenAt,
       applicationOpenAt,
@@ -456,6 +464,7 @@ export function useLectureForm(
       setLectureDate,
       setLectureTime,
       setDurationMinutes,
+      setLiveMode,
       setApplicationDeadline,
       setUseCustomOpenAt,
       setApplicationOpenAt,

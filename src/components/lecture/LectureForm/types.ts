@@ -1,6 +1,7 @@
 import type { UserSummary } from "@/entities/user";
 import type { GradeKey } from "@/shared/lib/gradeCapacity";
 import type { LectureDurationMinutes } from "@/constants/lecture";
+import type { LiveMode } from "@/entities/lecture";
 
 export interface LectureFormValues {
   title: string;
@@ -35,6 +36,8 @@ export interface LectureFormValues {
    * 넘기지 않습니다. 그러면 설정을 숨기고 요청에서도 빼서 서버 값을 그대로 둡니다.
    */
   preQuestionEnabled?: boolean;
+  /** 라이브 송출 방식. 넘기지 않으면 기본값(캠 + 화면 공유)으로 시작합니다. */
+  liveMode?: LiveMode;
 }
 
 export interface LectureFormData {
@@ -55,6 +58,7 @@ export interface LectureFormData {
   /** 중점 학년 숫자 배열. 빈 배열이면 전 학년 대상입니다. */
   targetGrades?: number[];
   tags?: string[];
+  liveMode?: LiveMode;
 }
 
 export type FormErrors = {
