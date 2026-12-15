@@ -89,3 +89,23 @@ export const LECTURE_STATUS_SORT_ORDER = {
   UNCONFIRMED: 2,
   CLOSED: 3,
 } as const;
+
+/**
+ * 라이브 송출 방식. 개설 폼, 라이브 페이지, 강연 상세가 같은 이름을 씁니다.
+ * 키는 백엔드 LiveMode(CAM·SCREEN·BOTH)와 같습니다.
+ */
+export const LIVE_MODE_LABEL = {
+  CAM: "캠",
+  SCREEN: "화면 공유",
+  BOTH: "캠 + 화면 공유",
+} as const;
+
+/** 송출 방식을 고르는 버튼 순서와 문구. */
+export const LIVE_MODE_OPTIONS = [
+  { mode: "CAM", label: "캠만" },
+  { mode: "SCREEN", label: "화면 공유만" },
+  { mode: "BOTH", label: "캠 + 화면 공유" },
+] as const;
+
+/** 개설할 때 기본 송출 방식. 캠과 화면 공유를 함께 내보냅니다. */
+export const DEFAULT_LIVE_MODE = "BOTH" as const;

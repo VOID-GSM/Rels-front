@@ -33,24 +33,13 @@ import {
   useStartLive,
 } from "@/entities/lecture";
 import type { LiveMode, LiveTokenType } from "@/entities/lecture";
+import { LIVE_MODE_LABEL, LIVE_MODE_OPTIONS } from "@/constants/lecture";
 import { getApiErrorMessage } from "@/shared/lib/getApiErrorMessage";
 import { parseLocalDateTime } from "@/shared/lib/serverDateTime";
 
 const ConfirmModal = dynamic(() => import("@/components/common/ConfirmModal"), {
   ssr: false,
 });
-
-const MODE_LABEL: Record<LiveMode, string> = {
-  CAM: "캠",
-  SCREEN: "화면",
-  BOTH: "캠 + 화면",
-};
-
-const MODE_OPTIONS: { mode: LiveMode; label: string }[] = [
-  { mode: "CAM", label: "캠" },
-  { mode: "SCREEN", label: "화면 공유" },
-  { mode: "BOTH", label: "둘 다" },
-];
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
@@ -393,14 +382,14 @@ export default function LectureLivePage() {
     center = isSpeaker ? (
       <StageNotice
         title={hasSeenLive ? "방송이 끝났어요" : "아직 방송 전이에요"}
-        description="송출 방식을 고르고 방송을 시작해 주세요. 캠과 화면 공유를 함께 하려면 '둘 다'를 골라요."
+        description="송출 방식을 고르고 방송을 시작해 주세요. 캠과 화면 공유를 함께 하려면 '캠 + 화면 공유'를 골라요."
       >
         <div
           role="radiogroup"
           aria-label="송출 방식"
           className="inline-flex gap-0.5 rounded-xl bg-gray-800 p-1"
         >
-          {MODE_OPTIONS.map(({ mode, label }) => (
+          {LIVE_MODE_OPTIONS.map(({ mode, label }) => (
             <button
               key={mode}
               type="button"
@@ -448,7 +437,7 @@ export default function LectureLivePage() {
         title="다른 곳에서 접속해 연결이 끊겼어요"
         description={
           isSpeaker
-            ? "한 계정은 한 곳에서만 접속할 수 있어요. 캠과 화면 공유를 함께 하려면 한 기기에서 '둘 다'로 켜 주세요."
+            ? "한 계정은 한 곳에서만 접속할 수 있어요. 캠과 화면 공유를 함께 하려면 한 기기에서 '캠 + 화면 공유'로 켜 주세요."
             : "한 계정은 한 곳에서만 볼 수 있어요. 이 기기에서 보려면 다시 연결해 주세요."
         }
       >
@@ -587,7 +576,7 @@ export default function LectureLivePage() {
               <p className="text-sm">
                 <span className="font-semibold text-gray-900">{speakerText}</span>
                 {isLive && liveMode && (
-                  <span className="text-gray-500"> · {MODE_LABEL[liveMode]}</span>
+                  <span className="text-gray-500"> · {LIVE_MODE_LABEL[liveMode]}</span>
                 )}
               </p>
             </div>
