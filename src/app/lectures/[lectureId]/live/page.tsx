@@ -448,12 +448,12 @@ export default function LectureLivePage() {
     ) : hasSeenLive ? (
       <StageNotice
         title="방송이 끝났어요"
-        description="강연자가 방송을 다시 켜면 이 화면에서 바로 볼 수 있어요."
+        description="강연자가 방송을 다시 켜면 여기서 다시 입장할 수 있어요."
       />
     ) : (
       <StageNotice
         title="아직 방송 전이에요"
-        description="방송이 시작되면 이 화면이 저절로 켜져요."
+        description="방송이 시작되면 여기서 입장할 수 있어요."
       />
     );
   } else if (!hasJoined) {
