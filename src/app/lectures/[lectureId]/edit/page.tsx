@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useParams, useRouter, notFound } from "next/navigation";
 import dynamic from "next/dynamic";
+import { toast } from "sonner";
 import PageShell from "@/components/layout/PageShell";
 import PageHeader from "@/components/layout/PageHeader";
 import BackLink from "@/components/layout/BackLink";
@@ -21,6 +22,8 @@ import {
   useDeleteLecture,
 } from "@/entities/lecture";
 import type { LectureType } from "@/entities/lecture";
+import { toLectureDuration } from "@/constants/lecture";
+import { getApiErrorMessage } from "@/shared/lib/getApiErrorMessage";
 import { toGradeKeys } from "@/shared/lib/gradeCapacity";
 
 function EditForm({ lecture }: { lecture: LectureType }) {
@@ -36,6 +39,9 @@ function EditForm({ lecture }: { lecture: LectureType }) {
   const handleSubmit = (data: LectureFormData) => {
     updateLecture(data, {
       onSuccess: () => router.push(`/lectures/${lectureId}`),
+      // 시작 뒤 진행 시간 변경처럼 400 사유가 여러 가지라 서버 문구를 그대로 보여 줍니다.
+      onError: (error) =>
+        toast.error(getApiErrorMessage(error, { preferServerMessage: true })),
     });
   };
 
@@ -64,6 +70,7 @@ function EditForm({ lecture }: { lecture: LectureType }) {
             lectureLocation: lecture.lectureLocation ?? "",
             lectureDate: lecture.lectureDate ?? "",
             lectureTime: lecture.lectureTime ?? "",
+            durationMinutes: toLectureDuration(lecture.durationMinutes),
             applicationDeadline: lecture.applicationDeadline ?? "",
             applicationOpenAt: lecture.applicationOpenAt ?? "",
             // 서버가 내려주는 speakers에는 개설자도 들어 있어서 빼고 넘깁니다.

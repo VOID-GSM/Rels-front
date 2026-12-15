@@ -53,8 +53,12 @@ import {
   useDeleteLecture,
   useGetLiveStatus,
 } from "@/entities/lecture";
-import { LECTURE_STATUS_TO_BADGE } from "@/constants/lecture";
 import {
+  DEFAULT_LECTURE_DURATION_MINUTES,
+  LECTURE_STATUS_TO_BADGE,
+} from "@/constants/lecture";
+import {
+  addMinutesToTime,
   formatLectureDate,
   formatLectureTime,
 } from "@/shared/lib/formatLectureSchedule";
@@ -330,9 +334,22 @@ export default function LectureDetailPage() {
 
   // 제목 아래는 강연자 한 줄, 그 아래 "언제·어디서" 한 줄로만 둡니다. 마감 일시는
   // 신청 버튼 아래로 내려서 상단이 값 목록처럼 보이지 않게 합니다.
+  // "16:30–17:30 · 60분". 끝나는 시각은 서버가 계산한 lectureEndDateTime을 쓰고,
+  // 없으면 종료 판정(getLectureEndTime)과 같게 "시작 + 진행 시간"으로 셉니다.
+  const startTimeText = formatLectureTime(lecture.lectureTime);
+  const endTimeText = formatLectureTime(
+    lecture.lectureEndDateTime?.split("T")[1] ??
+      addMinutesToTime(
+        lecture.lectureTime,
+        lecture.durationMinutes ?? DEFAULT_LECTURE_DURATION_MINUTES,
+      ),
+  );
   const scheduleText = [
     formatLectureDate(lecture.lectureDate),
-    formatLectureTime(lecture.lectureTime),
+    startTimeText && endTimeText
+      ? `${startTimeText}–${endTimeText}`
+      : startTimeText,
+    lecture.durationMinutes ? `· ${lecture.durationMinutes}분` : "",
   ]
     .filter(Boolean)
     .join(" ");

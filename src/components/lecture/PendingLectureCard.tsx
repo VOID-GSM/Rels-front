@@ -25,6 +25,7 @@ import {
   formatEnrollmentOpenAt,
   isBeforeOpen,
 } from "@/shared/lib/enrollmentWindow";
+import { toLectureDuration } from "@/constants/lecture";
 import { GRADE_KEYS, toGradeKeys } from "@/shared/lib/gradeCapacity";
 import { getApiErrorMessage } from "@/shared/lib/getApiErrorMessage";
 
@@ -139,6 +140,7 @@ export default function PendingLectureCard({
               lectureLocation: lecture.lectureLocation ?? "",
               lectureDate: lecture.lectureDate ?? "",
               lectureTime: lecture.lectureTime ?? "",
+              durationMinutes: toLectureDuration(lecture.durationMinutes),
               applicationDeadline: lecture.applicationDeadline ?? "",
               applicationOpenAt: lecture.applicationOpenAt ?? "",
               focusGrades: toGradeKeys(lecture.targetGrades),

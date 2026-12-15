@@ -3,8 +3,32 @@ import type {
   LectureType,
   RawLectureStatusType,
 } from "./types";
+import { parseLocalDateTime } from "@/shared/lib/serverDateTime";
 
 const MIN_CONFIRMED_ENROLLMENT_COUNT = 10;
+/** 진행 시간이 없는 예전 응답은 서버 기본값처럼 60분으로 봅니다. */
+const DEFAULT_DURATION_MINUTES = 60;
+
+/**
+ * 강연이 끝나는 시각. 서버가 계산한 lectureEndDateTime을 먼저 쓰고, 없으면
+ * 시작 시각 + 진행 시간으로 셉니다. 시작 시각을 모르면 null입니다.
+ */
+const getLectureEndTime = (
+  lecture: Pick<
+    LectureType,
+    "lectureDate" | "lectureTime" | "durationMinutes" | "lectureEndDateTime"
+  >,
+): number | null => {
+  const end = parseLocalDateTime(lecture.lectureEndDateTime);
+  if (end) return end.getTime();
+
+  if (!lecture.lectureDate || !lecture.lectureTime) return null;
+  const start = new Date(`${lecture.lectureDate}T${lecture.lectureTime}`);
+  if (Number.isNaN(start.getTime())) return null;
+
+  const minutes = lecture.durationMinutes ?? DEFAULT_DURATION_MINUTES;
+  return start.getTime() + minutes * 60 * 1000;
+};
 
 /**
  * 백엔드 enum 이름을 화면이 쓰는 이름으로 옮깁니다. 지금은 CLOSE -> CLOSED 하나뿐입니다.
@@ -42,25 +66,18 @@ export const getDisplayLectureStatus = (
     | "enrolledCount"
     | "lectureDate"
     | "lectureTime"
+    | "durationMinutes"
+    | "lectureEndDateTime"
   >,
 ): LectureStatusType => {
   const lectureStatus = normalizeLectureStatus(lecture.lectureStatus);
 
   if (lectureStatus === "CLOSED") return lectureStatus;
 
-  if (lecture.lectureDate && lecture.lectureTime) {
-    const lectureDateTime = new Date(
-      `${lecture.lectureDate}T${lecture.lectureTime}`,
-    );
-
-    const ONE_HOUR_MS = 60 * 60 * 1000;
-    if (
-      !Number.isNaN(lectureDateTime.getTime()) &&
-      lectureDateTime.getTime() + ONE_HOUR_MS < Date.now()
-    ) {
-      return "CLOSED";
-    }
-  }
+  // 서버는 끝나는 시각이 지나면 자동으로 종료합니다. 목록을 다시 받기 전에도 맞게 보이도록
+  // 화면에서도 같은 시각으로 판단합니다.
+  const endTime = getLectureEndTime(lecture);
+  if (endTime !== null && endTime < Date.now()) return "CLOSED";
 
   if (lectureStatus !== "OPEN") return lectureStatus;
   if (!lecture.applicationDeadline) return lectureStatus;

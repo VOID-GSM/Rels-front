@@ -16,7 +16,9 @@ import {
   LECTURE_DESCRIPTION_MAX_LENGTH as DESCRIPTION_MAX_LENGTH,
   LECTURE_TAG_MAX_COUNT,
   LECTURE_TAG_MAX_LENGTH,
+  LECTURE_DURATION_OPTIONS,
 } from "@/constants/lecture";
+import { addMinutesToTime } from "@/shared/lib/formatLectureSchedule";
 import type { LectureFormValues, LectureFormData } from "./types";
 
 export type { LectureFormValues, LectureFormData };
@@ -56,6 +58,7 @@ export default function LectureForm({
     errors,
     clearError,
     handleModeChange,
+    isDurationLocked,
     validate,
     buildSubmitData,
   } = useLectureForm(
@@ -76,6 +79,7 @@ export default function LectureForm({
     lectureLocation,
     lectureDate,
     lectureTime,
+    durationMinutes,
     applicationDeadline,
     useCustomOpenAt,
     applicationOpenAt,
@@ -94,6 +98,7 @@ export default function LectureForm({
     setLectureLocation,
     setLectureDate,
     setLectureTime,
+    setDurationMinutes,
     setApplicationDeadline,
     setUseCustomOpenAt,
     setApplicationOpenAt,
@@ -291,6 +296,44 @@ export default function LectureForm({
             }}
             error={errors.lectureTime}
           />
+        </div>
+
+        <div className="flex flex-col gap-2.5">
+          <span className="text-sm font-medium text-gray-700">진행 시간</span>
+          <div
+            role="group"
+            aria-label="진행 시간"
+            className="inline-flex w-fit gap-0.5 rounded-xl bg-gray-100 p-1"
+          >
+            {LECTURE_DURATION_OPTIONS.map((minutes) => (
+              <button
+                key={minutes}
+                type="button"
+                aria-pressed={durationMinutes === minutes}
+                disabled={isDurationLocked}
+                onClick={() => setDurationMinutes(minutes)}
+                className={`focusable rounded-lg px-3.5 py-1.5 text-sm font-medium transition-[background-color,box-shadow,color] disabled:cursor-not-allowed disabled:opacity-55 ${
+                  durationMinutes === minutes
+                    ? "bg-surface text-gray-900 shadow-e1"
+                    : "text-gray-600 hover:text-gray-900"
+                }`}
+              >
+                {minutes}분
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-gray-500">
+            {isDurationLocked ? (
+              "강연이 시작된 뒤에는 진행 시간을 바꿀 수 없습니다."
+            ) : (
+              <>
+                {lectureTime
+                  ? `${lectureTime}에 시작하면 ${addMinutesToTime(lectureTime, durationMinutes)}에 끝납니다. `
+                  : ""}
+                끝나는 시각이 지나면 강연이 자동으로 종료됩니다.
+              </>
+            )}
+          </p>
         </div>
 
         <div className="flex flex-col gap-1.5">

@@ -146,6 +146,13 @@ export interface LectureType {
   targetGrades?: number[];
   /** 발표 분류 태그. 최대 LECTURE_TAG_MAX_COUNT개, 1개당 LECTURE_TAG_MAX_LENGTH자. */
   tags?: string[];
+  /** 진행 시간(분). 60 또는 120이고, 예전 강연은 서버가 60으로 채워 줍니다. */
+  durationMinutes?: number;
+  /**
+   * 끝나는 시각(시작 + 진행 시간). 이 시각이 지나면 서버가 강연을 자동으로 종료합니다.
+   * 서버 로컬 시각(KST) 문자열이라 parseLocalDateTime으로 읽습니다.
+   */
+  lectureEndDateTime?: string | null;
   createdAt: string;
 }
 

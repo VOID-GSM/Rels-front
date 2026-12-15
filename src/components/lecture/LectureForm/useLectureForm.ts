@@ -10,6 +10,8 @@ import {
   LECTURE_TAG_MAX_COUNT,
   LECTURE_TAG_MAX_LENGTH,
   LECTURE_TAG_SEPARATOR,
+  DEFAULT_LECTURE_DURATION_MINUTES,
+  type LectureDurationMinutes,
   type LectureTagAddOutcome,
   type LectureTagAddResult,
 } from "@/constants/lecture";
@@ -33,6 +35,7 @@ const DEFAULT_VALUES: LectureFormValues = {
   lectureLocation: "",
   lectureDate: "",
   lectureTime: "",
+  durationMinutes: DEFAULT_LECTURE_DURATION_MINUTES,
   applicationDeadline: "",
   applicationOpenAt: "",
   speakers: [],
@@ -83,6 +86,17 @@ export function useLectureForm(
   );
   const [lectureDate, setLectureDate] = useState(init.lectureDate ?? "");
   const [lectureTime, setLectureTime] = useState(init.lectureTime ?? "");
+  const [durationMinutes, setDurationMinutes] = useState<LectureDurationMinutes>(
+    init.durationMinutes ?? DEFAULT_LECTURE_DURATION_MINUTES,
+  );
+  // 서버가 강연이 시작된 뒤에는 진행 시간을 못 바꾸게 막아서, 수정 화면을 연 시점에 잠급니다.
+  const [isDurationLocked] = useState(() => {
+    if (!initialValues?.lectureDate || !initialValues?.lectureTime) return false;
+    const startAt = parseLocalDateTime(
+      `${initialValues.lectureDate}T${initialValues.lectureTime}`,
+    );
+    return startAt !== null && startAt.getTime() <= Date.now();
+  });
   const [applicationDeadline, setApplicationDeadline] = useState(
     init.applicationDeadline ?? "",
   );
@@ -397,6 +411,7 @@ export function useLectureForm(
         ? applicationOpenAt
         : null,
     speakerIds: speakers.map((speaker) => speaker.userId),
+    durationMinutes,
     // 폼에 든 값을 늘 그대로 보냅니다. 모두 지웠으면 빈 배열로 보내 서버 값도 비웁니다.
     targetGrades: GRADE_KEYS.filter((grade) => focusGrades.includes(grade)).map(
       Number,
@@ -416,6 +431,7 @@ export function useLectureForm(
       lectureLocation,
       lectureDate,
       lectureTime,
+      durationMinutes,
       applicationDeadline,
       useCustomOpenAt,
       applicationOpenAt,
@@ -433,6 +449,7 @@ export function useLectureForm(
       setLectureLocation,
       setLectureDate,
       setLectureTime,
+      setDurationMinutes,
       setApplicationDeadline,
       setUseCustomOpenAt,
       setApplicationOpenAt,
@@ -446,6 +463,7 @@ export function useLectureForm(
     errors,
     clearError,
     handleModeChange,
+    isDurationLocked,
     validate,
     buildSubmitData,
   };
