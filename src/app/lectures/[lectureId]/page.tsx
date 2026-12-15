@@ -39,7 +39,14 @@ import Pencil from "@/assets/svg/Pencil";
 import Delete from "@/assets/svg/Delete";
 import DeadlineCountdown from "@/components/lecture/DeadlineCountdown";
 import useAuthStore from "@/stores/authStore";
-import type { EnrollmentStatusType } from "@/entities/lecture";
+import type {
+  EnrollmentStatusType,
+} from "@/entities/lecture";
+import LectureMaterialSection from "@/components/lecture/LectureMaterialSection";
+import PreQuestionSection from "@/components/lecture/PreQuestionSection";
+import type { PreQuestionSectionMode } from "@/components/lecture/PreQuestionSection";
+import { usePreQuestionActions } from "./_hooks/usePreQuestionActions";
+import { useLectureMaterialActions } from "./_hooks/useLectureMaterialActions";
 import {
   getDisplayLectureStatus,
   useGetLecture,
@@ -52,6 +59,8 @@ import {
   useUpdateAttendances,
   useDeleteLecture,
   useGetLiveStatus,
+  useGetPreQuestions,
+  useGetMyPreQuestions,
 } from "@/entities/lecture";
 import {
   DEFAULT_LECTURE_DURATION_MINUTES,
@@ -75,6 +84,7 @@ import {
   usesGradeCapacity,
 } from "@/shared/lib/gradeCapacity";
 import { getApiErrorMessage } from "@/shared/lib/getApiErrorMessage";
+import { parseLocalDateTime } from "@/shared/lib/serverDateTime";
 import { formatSpeakers } from "@/shared/lib/formatSpeakers";
 import {
   getEnrollmentStatus,
@@ -242,6 +252,22 @@ export default function LectureDetailPage() {
     enabled: canUseLive,
   });
 
+  // 사전질문: 연사·학생회는 전체를, 수강이 확정된 학생은 자기 질문만 봅니다.
+  const isPreQuestionManager = isLiveSpeaker || isAdmin;
+  const isEnrolledStudent = enrollStatus === "ENROLLED" && !isPreQuestionManager;
+  const preQuestionEnabled = lecture?.preQuestionEnabled ?? false;
+  const allPreQuestions = useGetPreQuestions(lectureId, {
+    enabled: preQuestionEnabled && isPreQuestionManager,
+  });
+  const myPreQuestions = useGetMyPreQuestions(lectureId, {
+    enabled: preQuestionEnabled && isEnrolledStudent,
+  });
+  const preQuestionActions = usePreQuestionActions(lectureId);
+  const materialActions = useLectureMaterialActions(lectureId);
+
+  // 사전질문은 강연 시작 전까지만 쓰고 고칠 수 있습니다. 화면을 연 시각으로 판단합니다.
+  const [openedAt] = useState(() => Date.now());
+
   if (isNaN(lectureId)) return notFound();
   if (!accessToken || isLoading) return <Spinner />;
   if (!lecture) return notFound();
@@ -254,6 +280,27 @@ export default function LectureDetailPage() {
   // 대기자를 신청자로 올리는 판단은 학생회 몫입니다. 개설자가 누르면 서버가 403입니다.
   const canDecide = isAdmin;
   const displayStatus = getDisplayLectureStatus(lecture);
+
+  const lectureStartAt = parseLocalDateTime(
+    lecture.lectureDate && lecture.lectureTime
+      ? `${lecture.lectureDate}T${lecture.lectureTime}`
+      : null,
+  );
+  const hasLectureStarted =
+    !!lectureStartAt && lectureStartAt.getTime() <= openedAt;
+  const preQuestionMode: PreQuestionSectionMode = isPreQuestionManager
+    ? "manage"
+    : isEnrolledStudent
+      ? hasLectureStarted
+        ? "readonly"
+        : "write"
+      : "locked";
+  const preQuestionQuery = isPreQuestionManager
+    ? allPreQuestions
+    : myPreQuestions;
+  const materials = lecture.materials ?? [];
+  // 자료가 없으면 올리거나 지울 수 있는 사람(연사·학생회)에게만 빈 섹션을 보여 줍니다.
+  const showMaterials = isLiveSpeaker || isAdmin || materials.length > 0;
 
   // 학생회 승인 전후. 아직 공개되지 않은 강연은 신청도 마감도 의미가 없어서,
   // 개설 상태 대신 승인 상태를 앞세우고 흐르는 값은 모두 멈춰 둡니다.
@@ -677,6 +724,43 @@ export default function LectureDetailPage() {
             </MarkdownContent>
           </section>
 
+          {showMaterials && (
+            <LectureMaterialSection
+              materials={materials}
+              canUpload={isLiveSpeaker}
+              onUpload={materialActions.upload}
+              isUploading={materialActions.isUploading}
+              onDownload={materialActions.download}
+              downloadingId={materialActions.downloadingId}
+              onDelete={
+                isLiveSpeaker || isAdmin
+                  ? materialActions.requestDelete
+                  : undefined
+              }
+              deletingId={materialActions.deletingId}
+            />
+          )}
+
+          {lecture.preQuestionEnabled && (
+            <PreQuestionSection
+              mode={preQuestionMode}
+              questions={preQuestionQuery.data ?? []}
+              isLoading={preQuestionQuery.isLoading}
+              isError={preQuestionQuery.isError}
+              onCreate={preQuestionActions.create}
+              isCreating={preQuestionActions.isCreating}
+              onUpdate={preQuestionActions.update}
+              updatingId={preQuestionActions.updatingId}
+              // 학생은 시작 전까지 자기 질문을, 학생회는 언제든 지울 수 있습니다.
+              onDelete={
+                isAdmin || preQuestionMode === "write"
+                  ? preQuestionActions.requestDelete
+                  : undefined
+              }
+              deletingId={preQuestionActions.deletingId}
+            />
+          )}
+
           <div className="mt-16 grid gap-4 sm:grid-cols-2">
             {/* 학생회는 같은 신청자 카드에서 바로 출석을 찍습니다. */}
             {isAdmin ? (
@@ -741,6 +825,32 @@ export default function LectureDetailPage() {
           onConfirm={() => removeEnrollment(removeTarget.userId)}
           onCancel={() => setRemoveTarget(null)}
           isPending={isRemoving}
+        />
+      )}
+
+      {preQuestionActions.deleteTarget && (
+        <ConfirmModal
+          title="사전질문 삭제"
+          message="이 사전질문을 지웁니다. 되돌릴 수 없습니다."
+          confirmLabel="삭제"
+          confirmVariant="danger"
+          pendingLabel="지우는 중"
+          onConfirm={preQuestionActions.confirmDelete}
+          onCancel={preQuestionActions.cancelDelete}
+          isPending={preQuestionActions.isDeleting}
+        />
+      )}
+
+      {materialActions.deleteTarget && (
+        <ConfirmModal
+          title="자료 삭제"
+          message={`${materialActions.deleteTarget.originalName} 파일을 지웁니다. 되돌릴 수 없습니다.`}
+          confirmLabel="삭제"
+          confirmVariant="danger"
+          pendingLabel="지우는 중"
+          onConfirm={materialActions.confirmDelete}
+          onCancel={materialActions.cancelDelete}
+          isPending={materialActions.isDeleting}
         />
       )}
     </>

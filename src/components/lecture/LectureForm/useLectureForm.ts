@@ -111,6 +111,10 @@ export function useLectureForm(
     init.focusGrades ?? [],
   );
   const [tags, setTags] = useState<string[]>(init.tags ?? []);
+  // 새로 만들 때는 받지 않기로 시작합니다. 수정인데 값을 모르면 undefined로 두고 보내지 않습니다.
+  const [preQuestionEnabled, setPreQuestionEnabled] = useState<
+    boolean | undefined
+  >(initialValues ? initialValues.preQuestionEnabled : false);
   const [errors, setErrors] = useState<FormErrors>({});
 
   const clearError = (key: keyof FormErrors) => {
@@ -411,6 +415,7 @@ export function useLectureForm(
         ? applicationOpenAt
         : null,
     speakerIds: speakers.map((speaker) => speaker.userId),
+    preQuestionEnabled,
     durationMinutes,
     // 폼에 든 값을 늘 그대로 보냅니다. 모두 지웠으면 빈 배열로 보내 서버 값도 비웁니다.
     targetGrades: GRADE_KEYS.filter((grade) => focusGrades.includes(grade)).map(
@@ -438,6 +443,7 @@ export function useLectureForm(
       speakers,
       focusGrades,
       tags,
+      preQuestionEnabled,
     },
     setters: {
       setTitle,
@@ -456,6 +462,7 @@ export function useLectureForm(
       setSpeakers,
       setFocusGrades,
       setTags,
+      setPreQuestionEnabled,
       toggleFocusGrade,
       addTag,
       removeTag,

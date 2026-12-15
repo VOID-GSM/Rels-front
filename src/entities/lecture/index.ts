@@ -16,6 +16,8 @@ export type {
   AttendanceStatusType,
   LectureAttendance,
   AttendanceUpdate,
+  LectureMaterial,
+  PreQuestion,
 } from "./model/types";
 export { useGetLectures } from "./model/useGetLectures";
 export { useGetLecture } from "./model/useGetLecture";
@@ -28,6 +30,14 @@ export { useEnrollLecture } from "./model/useEnrollLecture";
 export { useCancelEnrollment } from "./model/useCancelEnrollment";
 export { useCancelEnrollmentById } from "./model/useCancelEnrollmentById";
 export { useRemoveEnrollment } from "./model/useRemoveEnrollment";
+export { useGetPreQuestions } from "./model/useGetPreQuestions";
+export { useGetMyPreQuestions } from "./model/useGetMyPreQuestions";
+export { useCreatePreQuestion } from "./model/useCreatePreQuestion";
+export { useUpdatePreQuestion } from "./model/useUpdatePreQuestion";
+export { useDeletePreQuestion } from "./model/useDeletePreQuestion";
+export { useUploadLectureMaterial } from "./model/useUploadLectureMaterial";
+export { useDownloadLectureMaterial } from "./model/useDownloadLectureMaterial";
+export { useDeleteLectureMaterial } from "./model/useDeleteLectureMaterial";
 export { useGetEnrollments } from "./model/useGetEnrollments";
 export { useDecideEnrollment } from "./model/useDecideEnrollment";
 export { useGetPendingLectures } from "./model/useGetPendingLectures";

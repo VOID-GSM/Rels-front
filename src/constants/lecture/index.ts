@@ -2,6 +2,12 @@ export const LECTURE_TITLE_MAX_LENGTH = 100;
 export const LECTURE_DESCRIPTION_MAX_LENGTH = 800;
 export const LECTURE_MIN_CAPACITY = 10;
 export const LECTURE_MAX_CAPACITY = 30;
+/** 사전질문은 한 개에 200자까지. */
+export const PRE_QUESTION_MAX_LENGTH = 200;
+/** 강연 자료는 PPT·PDF만, 파일당 50MB, 강연당 10개까지. 서버도 같은 규칙으로 막습니다. */
+export const LECTURE_MATERIAL_MAX_COUNT = 10;
+export const LECTURE_MATERIAL_MAX_BYTES = 50 * 1024 * 1024;
+export const LECTURE_MATERIAL_EXTENSIONS = ["ppt", "pptx", "pdf"] as const;
 /** 강연 진행 시간(분). 서버는 이 두 값만 받습니다. */
 export const LECTURE_DURATION_OPTIONS = [60, 120] as const;
 export type LectureDurationMinutes = (typeof LECTURE_DURATION_OPTIONS)[number];

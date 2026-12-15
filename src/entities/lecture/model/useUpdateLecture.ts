@@ -26,6 +26,8 @@ export interface UpdateLectureData {
   applicationOpenAt?: string | null;
   /** 개설자 외 연사자들의 userId. */
   speakerIds?: number[];
+  /** 사전질문을 받을지. 생성에서 빼면 false, 수정에서 빼면 기존 값을 유지합니다. */
+  preQuestionEnabled?: boolean;
   /** 진행 시간(분). 60 또는 120만 받고, 빼면 60분입니다. */
   durationMinutes?: number;
   /** 중점 학년(1~3). 빈 배열이면 전 학년 대상입니다. 수정에서 빼면 기존 값을 유지합니다. */
