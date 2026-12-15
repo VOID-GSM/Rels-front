@@ -149,6 +149,7 @@ export default function PendingLectureCard({
               speakers: (lecture.speakers ?? []).filter(
                 (speaker) => speaker.userId !== lecture.creatorId,
               ),
+              liveMode: lecture.liveMode ?? undefined,
             }}
             onSubmit={handleSave}
             isPending={isSaving}
