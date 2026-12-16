@@ -52,6 +52,12 @@ export const lectureUrl = {
     `/api/lectures/${id}/materials/${materialId}`,
 } as const;
 
+// 학생회(ADMIN)가 Google·카카오 가입 신청을 조회하고 승인·거절합니다.
+export const signupRequestUrl = {
+  getAll: () => "/api/admin/signup-requests",
+  decide: (userId: number) => `/api/admin/signup-requests/${userId}`,
+} as const;
+
 export const userUrl = {
   search: () => "/api/users",
 } as const;
