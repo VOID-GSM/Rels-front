@@ -38,12 +38,15 @@ export default function Header() {
     };
   }, [isSidebarOpen]);
 
-  // 강연 승인은 학생회만 씁니다. /lectures 보다 앞에 두면 강연 흐름이 이어집니다.
+  // 강연 승인·가입 승인은 학생회만 씁니다. /lectures 바로 뒤에 두면 강연 흐름이 이어집니다.
   const NAV_ITEMS = [
     { href: "/", label: "이번 주" },
     { href: "/lectures", label: "전체 강연" },
     ...(user?.role === "ADMIN"
-      ? [{ href: "/lectures/pending", label: "강연 승인" }]
+      ? [
+          { href: "/lectures/pending", label: "강연 승인" },
+          { href: "/admin/signups", label: "가입 승인" },
+        ]
       : []),
     { href: "/notification", label: "공지사항" },
     { href: "/mypage", label: "마이페이지" },
