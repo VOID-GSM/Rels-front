@@ -38,7 +38,6 @@ const DEFAULT_VALUES: LectureFormValues = {
   lectureDate: "",
   lectureTime: "",
   durationMinutes: DEFAULT_LECTURE_DURATION_MINUTES,
-  liveMode: DEFAULT_LIVE_MODE,
   applicationDeadline: "",
   applicationOpenAt: "",
   speakers: [],
@@ -100,8 +99,10 @@ export function useLectureForm(
     );
     return startAt !== null && startAt.getTime() <= Date.now();
   });
-  const [liveMode, setLiveMode] = useState<LiveMode>(
-    init.liveMode ?? DEFAULT_LIVE_MODE,
+  // 새로 만들 때만 기본값(캠 + 화면 공유)으로 시작합니다. 수정인데 값을 모르면 undefined로 두고
+  // 선택 영역을 숨기고 요청에서도 빼서, 제목만 고쳐도 서버 값이 바뀌지 않게 합니다.
+  const [liveMode, setLiveMode] = useState<LiveMode | undefined>(
+    initialValues ? initialValues.liveMode : DEFAULT_LIVE_MODE,
   );
   const [applicationDeadline, setApplicationDeadline] = useState(
     init.applicationDeadline ?? "",
