@@ -174,7 +174,10 @@ export interface LectureType {
    * 서버 로컬 시각(KST) 문자열이라 parseLocalDateTime으로 읽습니다.
    */
   lectureEndDateTime?: string | null;
-  /** 라이브 송출 방식. 백엔드 응답에 아직 없을 수 있고, 없으면 방식 표시를 하지 않습니다. */
+  /**
+   * 개설할 때 정한 라이브 송출 방식. 방송 중에 바뀌는 지금 모드는 라이브 상태(LiveStatusType.mode)로
+   * 따로 옵니다. 백엔드 응답에 아직 없을 수 있고, 없으면 방식 표시를 하지 않습니다.
+   */
   liveMode?: LiveMode | null;
   /**
    * 라이브 시청 신청자 수(수강 확정자 포함). 상세 응답에만 오고, 백엔드에 아직 없을 수 있습니다.
