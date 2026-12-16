@@ -131,6 +131,9 @@ export default function LectureLivePage() {
   const pendingTracksRef = useRef<LocalTrack[]>([]);
   // 재접속하면 새 방에 들어가므로, 연사가 켜 두었던 마이크·캠을 다시 켜려고 기억합니다.
   const desiredRef = useRef({ mic: true, cam: true });
+  // LiveKit은 방에 연결돼 있는 시간만큼 차감돼서, 방송이 켜져 있어도 입장을 눌러야 접속합니다.
+  // 연사는 "방송 시작"을 누르는 것이 곧 입장입니다.
+  const [hasJoined, setHasJoined] = useState(false);
   // 같은 모드 변경을 실패할 때마다 다시 보내지 않도록 마지막 요청을 기억합니다.
   const requestedModeRef = useRef<LiveMode | null>(null);
 
@@ -148,6 +151,13 @@ export default function LectureLivePage() {
   const isLive = status?.live ?? false;
 
   if (isLive && !hasSeenLive) setHasSeenLive(true);
+  // 방송이 꺼지면 입장도 풀어서, 다시 켜졌을 때 자동으로 접속하지 않고 입장 버튼부터 보이게 합니다.
+  // 켜짐 → 꺼짐으로 바뀔 때만 풉니다. 연사가 시작을 누른 직후(아직 꺼짐)에는 그대로 둡니다.
+  const [prevIsLive, setPrevIsLive] = useState(isLive);
+  if (isLive !== prevIsLive) {
+    setPrevIsLive(isLive);
+    if (!isLive) setHasJoined(false);
+  }
 
   // 송출하지 못한 채 남은 트랙을 끕니다. 끄지 않으면 브라우저의 캠·화면 공유 표시가 계속 켜져 있습니다.
   const stopPendingTracks = useCallback(() => {
@@ -196,7 +206,7 @@ export default function LectureLivePage() {
     startAudio,
     refreshTracks,
   } = useLiveRoom(lectureId, {
-    enabled: isLive && !isKnownIneligible,
+    enabled: isLive && !isKnownIneligible && hasJoined,
     onConnected,
   });
 
@@ -301,7 +311,13 @@ export default function LectureLivePage() {
       cam: selectedMode !== "SCREEN",
     };
     requestedModeRef.current = selectedMode;
-    startLive(selectedMode, { onError: stopPendingTracks });
+    setHasJoined(true);
+    startLive(selectedMode, {
+      onError: () => {
+        stopPendingTracks();
+        setHasJoined(false);
+      },
+    });
   };
 
   const handleToggleMic = async () => {
@@ -344,6 +360,13 @@ export default function LectureLivePage() {
     setIsFullscreen(true);
     // iOS Safari처럼 요소 전체 화면을 못 쓰면 레이어만으로 화면을 채웁니다.
     stageRef.current?.requestFullscreen?.().catch(() => undefined);
+  };
+
+  // 새로고침하면 desiredRef가 처음 값(캠 켬)으로 돌아가서, 화면 공유만 하던 연사가
+  // 모르는 사이 캠이 켜지지 않도록 지금 방송 중인 송출 방식으로 맞춘 뒤 들어갑니다.
+  const handleResume = () => {
+    desiredRef.current.cam = status?.mode !== "SCREEN";
+    setHasJoined(true);
   };
 
   // 확인 창은 전체 화면 밖에 뜨므로, 전체 화면을 먼저 풀고 띄웁니다.
@@ -432,13 +455,53 @@ export default function LectureLivePage() {
     ) : hasSeenLive ? (
       <StageNotice
         title="방송이 끝났어요"
-        description="강연자가 방송을 다시 켜면 이 화면에서 바로 볼 수 있어요."
+        description="강연자가 방송을 다시 켜면 여기서 다시 입장할 수 있어요."
       />
     ) : (
       <StageNotice
         title="아직 방송 전이에요"
-        description="방송이 시작되면 이 화면이 저절로 켜져요."
+        description="방송이 시작되면 여기서 입장할 수 있어요."
       />
+    );
+  } else if (!hasJoined) {
+    // 종료 API는 LiveKit 접속 없이도 부를 수 있어서, 끄려고 들어올 필요가 없게 입장 전에도 둡니다.
+    const endBeforeJoin = canEnd && (
+      <button
+        type="button"
+        onClick={handleEndClick}
+        className="focusable cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-semibold text-gray-400 transition-colors hover:text-white"
+      >
+        방송 종료
+      </button>
+    );
+    center = isSpeaker ? (
+      <StageNotice
+        title="방송이 켜져 있어요"
+        description="이어서 송출하려면 다시 들어와 주세요. 화면 공유는 들어온 뒤 다시 켜야 해요."
+      >
+        <button
+          type="button"
+          onClick={handleResume}
+          className={stageButtonClass}
+        >
+          방송 이어가기
+        </button>
+        {endBeforeJoin}
+      </StageNotice>
+    ) : (
+      <StageNotice
+        title="방송 중이에요"
+        description="입장하면 방송에 연결돼요."
+      >
+        <button
+          type="button"
+          onClick={() => setHasJoined(true)}
+          className={stageButtonClass}
+        >
+          입장
+        </button>
+        {endBeforeJoin}
+      </StageNotice>
     );
   } else if (state === "forbidden") {
     center = ineligibleNotice;
