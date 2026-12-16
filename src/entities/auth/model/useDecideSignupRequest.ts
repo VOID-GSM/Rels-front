@@ -21,7 +21,7 @@ interface UseDecideSignupRequestOptions {
     data: SignupRequestType,
     variables: DecideSignupRequestVariables,
   ) => void;
-  onError?: (error: Error) => void;
+  onError?: (error: Error, variables: DecideSignupRequestVariables) => void;
 }
 
 export const useDecideSignupRequest = (
@@ -39,8 +39,8 @@ export const useDecideSignupRequest = (
       });
       options?.onSuccess?.(data, variables);
     },
-    onError: (error: Error) => {
-      options?.onError?.(error);
+    onError: (error: Error, variables) => {
+      options?.onError?.(error, variables);
     },
   });
 };

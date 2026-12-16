@@ -36,8 +36,18 @@ export default function SignupRequestsPage() {
   const isAdmin = user?.role === "ADMIN";
 
   const [status, setStatus] = useState<SignupStatusType>("PENDING");
-  // 어느 카드의 버튼을 잠글지 알아야 해서, 처리 중인 신청을 따로 붙듭니다.
-  const [processingId, setProcessingId] = useState<number | null>(null);
+  // 여러 건을 연달아 처리해도 각 카드가 끝날 때까지 잠겨 있도록 처리 중인 신청을 모두 붙듭니다.
+  const [processingIds, setProcessingIds] = useState<ReadonlySet<number>>(
+    () => new Set(),
+  );
+  const startProcessing = (userId: number) =>
+    setProcessingIds((prev) => new Set(prev).add(userId));
+  const finishProcessing = (userId: number) =>
+    setProcessingIds((prev) => {
+      const next = new Set(prev);
+      next.delete(userId);
+      return next;
+    });
 
   const {
     data: requests,
@@ -46,16 +56,16 @@ export default function SignupRequestsPage() {
   } = useGetSignupRequests(status, { enabled: isAdmin });
 
   const { mutate: decide } = useDecideSignupRequest({
-    onSuccess: (_, { status: decided }) => {
-      setProcessingId(null);
+    onSuccess: (_, { userId, status: decided }) => {
+      finishProcessing(userId);
       toast.success(
         decided === "APPROVED"
           ? "승인했습니다. 다음 로그인부터 Rels를 쓸 수 있습니다."
           : "거절했습니다.",
       );
     },
-    onError: (error) => {
-      setProcessingId(null);
+    onError: (error, { userId }) => {
+      finishProcessing(userId);
       toast.error(getApiErrorMessage(error, { preferServerMessage: true }));
     },
   });
@@ -71,12 +81,12 @@ export default function SignupRequestsPage() {
   if (!isAdmin) return null;
 
   const approve = (userId: number) => {
-    setProcessingId(userId);
+    startProcessing(userId);
     decide({ userId, status: "APPROVED" });
   };
 
   const reject = (userId: number, rejectionReason: string) => {
-    setProcessingId(userId);
+    startProcessing(userId);
     decide({
       userId,
       status: "REJECTED",
@@ -108,7 +118,7 @@ export default function SignupRequestsPage() {
             request={request}
             onApprove={() => approve(request.userId)}
             onReject={(reason) => reject(request.userId, reason)}
-            isProcessing={processingId === request.userId}
+            isProcessing={processingIds.has(request.userId)}
           />
         ))}
       </div>
