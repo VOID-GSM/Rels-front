@@ -457,6 +457,16 @@ export default function LectureLivePage() {
       />
     );
   } else if (!hasJoined) {
+    // 종료 API는 LiveKit 접속 없이도 부를 수 있어서, 끄려고 들어올 필요가 없게 입장 전에도 둡니다.
+    const endBeforeJoin = canEnd && (
+      <button
+        type="button"
+        onClick={handleEndClick}
+        className="focusable cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-semibold text-gray-400 transition-colors hover:text-white"
+      >
+        방송 종료
+      </button>
+    );
     center = isSpeaker ? (
       <StageNotice
         title="방송이 켜져 있어요"
@@ -469,6 +479,7 @@ export default function LectureLivePage() {
         >
           방송 이어가기
         </button>
+        {endBeforeJoin}
       </StageNotice>
     ) : (
       <StageNotice
@@ -482,6 +493,7 @@ export default function LectureLivePage() {
         >
           입장
         </button>
+        {endBeforeJoin}
       </StageNotice>
     );
   } else if (state === "forbidden") {
