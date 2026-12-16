@@ -31,6 +31,15 @@ const AttendanceList = dynamic(
   },
 );
 
+const LiveApplicantList = dynamic(
+  () => import("@/components/lecture/LiveApplicantList"),
+  {
+    loading: () => (
+      <div className="h-32 w-full animate-pulse rounded-2xl bg-surface shadow-e1" />
+    ),
+  },
+);
+
 const ConfirmModal = dynamic(() => import("@/components/common/ConfirmModal"), {
   ssr: false,
 });
@@ -44,9 +53,11 @@ import type {
 } from "@/entities/lecture";
 import LectureMaterialSection from "@/components/lecture/LectureMaterialSection";
 import PreQuestionSection from "@/components/lecture/PreQuestionSection";
+import LiveApplyCard from "@/components/lecture/LiveApplyCard";
 import type { PreQuestionSectionMode } from "@/components/lecture/PreQuestionSection";
 import { usePreQuestionActions } from "./_hooks/usePreQuestionActions";
 import { useLectureMaterialActions } from "./_hooks/useLectureMaterialActions";
+import { useLiveApplicationActions } from "./_hooks/useLiveApplicationActions";
 import {
   getDisplayLectureStatus,
   useGetLecture,
@@ -59,12 +70,14 @@ import {
   useUpdateAttendances,
   useDeleteLecture,
   useGetLiveStatus,
+  useGetLiveApplicants,
   useGetPreQuestions,
   useGetMyPreQuestions,
 } from "@/entities/lecture";
 import {
   DEFAULT_LECTURE_DURATION_MINUTES,
   LECTURE_STATUS_TO_BADGE,
+  LIVE_MODE_LABEL,
 } from "@/constants/lecture";
 import {
   addMinutesToTime,
@@ -239,18 +252,34 @@ export default function LectureDetailPage() {
     return null;
   }, [lecture, roster, enrollResult, user]);
 
-  // 라이브는 연사가 송출하고, 수강 확정 학생과 학생회가 봅니다. 그 밖의 계정은 상태도 묻지 않습니다.
+  // 라이브는 연사가 송출하고, 수강 확정 학생·라이브 신청 학생·학생회가 봅니다.
+  // 그 밖의 계정은 상태도 묻지 않습니다.
   const isLiveSpeaker =
     lecture?.speakers?.some((speaker) => speaker.userId === user?.userId) ??
     lecture?.creatorId === user?.userId;
-  const canUseLive =
+  const isApprovedLecture =
     !!lecture &&
     lecture.approvalStatus !== "PENDING" &&
-    lecture.approvalStatus !== "REJECTED" &&
-    (isLiveSpeaker || isAdmin || enrollStatus === "ENROLLED");
+    lecture.approvalStatus !== "REJECTED";
+  const canUseLive =
+    isApprovedLecture &&
+    (isLiveSpeaker ||
+      isAdmin ||
+      enrollStatus === "ENROLLED" ||
+      lecture?.myLiveApplied === true);
   const { data: liveStatus } = useGetLiveStatus(lectureId, {
     enabled: canUseLive,
   });
+
+  // 라이브 시청 신청은 백엔드가 myLiveApplied를 내려줄 때만 씁니다. 값이 없으면
+  // 아직 지원하지 않는 서버라서 카드·명단을 그리지 않고 요청도 보내지 않습니다.
+  const supportsLiveApplication = lecture?.myLiveApplied !== undefined;
+  const canSeeLiveApplicants =
+    supportsLiveApplication && isApprovedLecture && (isLiveSpeaker || isAdmin);
+  const liveApplicants = useGetLiveApplicants(lectureId, {
+    enabled: canSeeLiveApplicants,
+  });
+  const liveApplicationActions = useLiveApplicationActions(lectureId);
 
   // 사전질문: 연사·학생회는 전체를, 수강이 확정된 학생은 자기 질문만 봅니다.
   const isPreQuestionManager = isLiveSpeaker || isAdmin;
@@ -539,6 +568,16 @@ export default function LectureDetailPage() {
             ))}
           </p>
 
+          {lecture.liveMode && (
+            <p className="mt-1.5 text-[15px] text-gray-600">
+              라이브
+              <span aria-hidden className="mx-2.5 text-gray-300">
+                ·
+              </span>
+              {LIVE_MODE_LABEL[lecture.liveMode]}
+            </p>
+          )}
+
           <LectureGradeTags
             variant="detail"
             className="mt-4"
@@ -715,6 +754,24 @@ export default function LectureDetailPage() {
               )}
           </div>
 
+          {/* 자리 신청과 따로 받는 라이브 시청 신청. 연사와 학생회는 신청할 필요가 없습니다. */}
+          {supportsLiveApplication &&
+            isApprovedLecture &&
+            !isLiveSpeaker &&
+            !isAdmin && (
+              <div className="mt-6">
+                <LiveApplyCard
+                  applicantCount={lecture.liveApplicantCount}
+                  isEnrolled={enrollStatus === "ENROLLED"}
+                  isApplied={lecture.myLiveApplied ?? false}
+                  isClosed={isLectureEnded}
+                  onApply={liveApplicationActions.apply}
+                  onCancel={liveApplicationActions.cancel}
+                  isPending={liveApplicationActions.isPending}
+                />
+              </div>
+            )}
+
           <section className="mt-16">
             <h2 className="text-2xl font-bold tracking-[-0.02em] text-gray-900">
               강연 소개
@@ -798,6 +855,14 @@ export default function LectureDetailPage() {
             {/* 거절 명단은 서버가 개설자·학생회에게만 내려줍니다. */}
             {roster.rejected.length > 0 && (
               <ApplicantList type="rejected" applicants={roster.rejected} />
+            )}
+            {/* 라이브 시청 신청자는 연사와 학생회만 봅니다. */}
+            {canSeeLiveApplicants && (
+              <LiveApplicantList
+                applicants={liveApplicants.data ?? []}
+                isLoading={liveApplicants.isLoading}
+                isError={liveApplicants.isError}
+              />
             )}
           </div>
         </div>

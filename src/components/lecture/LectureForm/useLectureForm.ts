@@ -11,6 +11,7 @@ import {
   LECTURE_TAG_MAX_LENGTH,
   LECTURE_TAG_SEPARATOR,
   DEFAULT_LECTURE_DURATION_MINUTES,
+  DEFAULT_LIVE_MODE,
   type LectureDurationMinutes,
   type LectureTagAddOutcome,
   type LectureTagAddResult,
@@ -21,6 +22,7 @@ import {
 } from "@/shared/lib/enrollmentWindow";
 import { parseLocalDateTime } from "@/shared/lib/serverDateTime";
 import type { UserSummary } from "@/entities/user";
+import type { LiveMode } from "@/entities/lecture";
 import { GRADE_KEYS, type GradeKey } from "@/shared/lib/gradeCapacity";
 import type { LectureFormValues, LectureFormData, FormErrors } from "./types";
 
@@ -97,6 +99,11 @@ export function useLectureForm(
     );
     return startAt !== null && startAt.getTime() <= Date.now();
   });
+  // 새로 만들 때만 기본값(캠 + 화면 공유)으로 시작합니다. 수정인데 값을 모르면 undefined로 두고
+  // 선택 영역을 숨기고 요청에서도 빼서, 제목만 고쳐도 서버 값이 바뀌지 않게 합니다.
+  const [liveMode, setLiveMode] = useState<LiveMode | undefined>(
+    initialValues ? initialValues.liveMode : DEFAULT_LIVE_MODE,
+  );
   const [applicationDeadline, setApplicationDeadline] = useState(
     init.applicationDeadline ?? "",
   );
@@ -417,6 +424,7 @@ export function useLectureForm(
     speakerIds: speakers.map((speaker) => speaker.userId),
     preQuestionEnabled,
     durationMinutes,
+    liveMode,
     // 폼에 든 값을 늘 그대로 보냅니다. 모두 지웠으면 빈 배열로 보내 서버 값도 비웁니다.
     targetGrades: GRADE_KEYS.filter((grade) => focusGrades.includes(grade)).map(
       Number,
@@ -437,6 +445,7 @@ export function useLectureForm(
       lectureDate,
       lectureTime,
       durationMinutes,
+      liveMode,
       applicationDeadline,
       useCustomOpenAt,
       applicationOpenAt,
@@ -456,6 +465,7 @@ export function useLectureForm(
       setLectureDate,
       setLectureTime,
       setDurationMinutes,
+      setLiveMode,
       setApplicationDeadline,
       setUseCustomOpenAt,
       setApplicationOpenAt,

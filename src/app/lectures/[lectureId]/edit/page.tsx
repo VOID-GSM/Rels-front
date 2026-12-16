@@ -80,6 +80,7 @@ function EditForm({ lecture }: { lecture: LectureType }) {
             focusGrades: toGradeKeys(lecture.targetGrades),
             tags: lecture.tags ?? [],
             preQuestionEnabled: lecture.preQuestionEnabled ?? false,
+            liveMode: lecture.liveMode ?? undefined,
           }}
           onSubmit={handleSubmit}
           isPending={isUpdating}

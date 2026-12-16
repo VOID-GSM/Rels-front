@@ -81,21 +81,51 @@ export default function MyPage() {
       .join(" · "),
   }));
 
-  const myEnrolledLectures: MyPageLectureItem[] = (
-    myLectureEnrollments?.enrolledLectures ?? []
-  ).map((lecture) => ({
-    ...lecture,
-    meta: [
-      lecture.creatorStudentNumber
-        ? `${lecture.creatorStudentNumber} ${lecture.creatorName}`
-        : lecture.creatorName,
-      ENROLLMENT_STATUS_LABEL[
-        lecture.enrollmentStatus as keyof typeof ENROLLMENT_STATUS_LABEL
-      ] ?? lecture.enrollmentStatus,
-    ]
-      .filter(Boolean)
-      .join(" · "),
-  }));
+  const enrolledLectures = myLectureEnrollments?.enrolledLectures ?? [];
+  const enrolledLectureIds = new Set(
+    enrolledLectures.map((lecture) => lecture.lectureId),
+  );
+  const liveAppliedLectures = myLectureEnrollments?.liveAppliedLectures ?? [];
+  const liveAppliedIds = new Set(
+    liveAppliedLectures.map((lecture) => lecture.lectureId),
+  );
+  // 라이브만 신청한 강연. 자리 신청과 겹치면 자리 신청 줄에 "라이브"를 함께 붙입니다.
+  const liveOnlyLectures = liveAppliedLectures.filter(
+    (lecture) => !enrolledLectureIds.has(lecture.lectureId),
+  );
+
+  const toCreatorText = (lecture: {
+    creatorName: string;
+    creatorStudentNumber?: string;
+  }) =>
+    lecture.creatorStudentNumber
+      ? `${lecture.creatorStudentNumber} ${lecture.creatorName}`
+      : lecture.creatorName;
+
+  const myEnrolledLectures: MyPageLectureItem[] = [
+    ...enrolledLectures.map((lecture) => ({
+      ...lecture,
+      meta: [
+        toCreatorText(lecture),
+        ENROLLMENT_STATUS_LABEL[
+          lecture.enrollmentStatus as keyof typeof ENROLLMENT_STATUS_LABEL
+        ] ?? lecture.enrollmentStatus,
+        // 수강 확정이면 라이브는 당연히 포함이라 붙이지 않습니다. 대기·거절이라
+        // 라이브를 따로 신청한 경우만 보여 줍니다.
+        lecture.enrollmentStatus !== "ENROLLED" &&
+        liveAppliedIds.has(lecture.lectureId)
+          ? "라이브"
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    })),
+    ...liveOnlyLectures.map((lecture) => ({
+      ...lecture,
+      meta: [toCreatorText(lecture), "라이브"].filter(Boolean).join(" · "),
+      liveOnly: true,
+    })),
+  ];
 
   const handleConfirmDelete = () => {
     if (deleteTargetId === null) return;

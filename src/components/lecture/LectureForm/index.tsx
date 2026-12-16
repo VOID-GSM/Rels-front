@@ -17,6 +17,7 @@ import {
   LECTURE_TAG_MAX_COUNT,
   LECTURE_TAG_MAX_LENGTH,
   LECTURE_DURATION_OPTIONS,
+  LIVE_MODE_OPTIONS,
 } from "@/constants/lecture";
 import { addMinutesToTime } from "@/shared/lib/formatLectureSchedule";
 import type { LectureFormValues, LectureFormData } from "./types";
@@ -80,6 +81,7 @@ export default function LectureForm({
     lectureDate,
     lectureTime,
     durationMinutes,
+    liveMode,
     applicationDeadline,
     useCustomOpenAt,
     applicationOpenAt,
@@ -100,6 +102,7 @@ export default function LectureForm({
     setLectureDate,
     setLectureTime,
     setDurationMinutes,
+    setLiveMode,
     setApplicationDeadline,
     setUseCustomOpenAt,
     setApplicationOpenAt,
@@ -373,6 +376,41 @@ export default function LectureForm({
             )}
           </p>
         </div>
+
+        {/* 방송은 강연 시작 시각에 맞춰 켜서 일정 옆에 둡니다. */}
+        {liveMode !== undefined && (
+          <div className="flex flex-col gap-2.5">
+            <span className="text-sm font-medium text-gray-700">
+              라이브 송출 방식
+            </span>
+            <div
+              role="group"
+              aria-label="라이브 송출 방식"
+              className="inline-flex w-fit flex-wrap gap-0.5 rounded-xl bg-gray-100 p-1"
+            >
+              {LIVE_MODE_OPTIONS.map(({ mode, label }) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={liveMode === mode}
+                  onClick={() => setLiveMode(mode)}
+                  className={`focusable rounded-lg px-3.5 py-1.5 text-sm font-medium transition-[background-color,box-shadow,color] ${
+                    liveMode === mode
+                      ? "bg-surface text-gray-900 shadow-e1"
+                      : "text-gray-600 hover:text-gray-900"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-gray-500">
+              학생회가 확인하면 학생들이 라이브 시청을 신청할 수 있습니다. 강연
+              시작 10분 전부터 이 방식으로 방송을 켤 수 있고, 방송 직전에 바꿀
+              수도 있습니다.
+            </p>
+          </div>
+        )}
 
         <div className="flex flex-col gap-1.5">
           <DateTimeField

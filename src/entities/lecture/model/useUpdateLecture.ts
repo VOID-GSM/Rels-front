@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { lectureQueryKeys } from "@/shared/api/queryKeys";
 import { patch } from "@/shared/api";
 import { lectureUrl } from "@/shared/api/apiUrls";
-import type { LectureType, GradeCapacities } from "./types";
+import type { LectureType, GradeCapacities, LiveMode } from "./types";
 
 export interface UpdateLectureData {
   title?: string;
@@ -34,6 +34,11 @@ export interface UpdateLectureData {
   targetGrades?: number[];
   /** 발표 분류 태그. 서버가 앞뒤 공백·맨 앞 #·대소문자만 다른 중복을 정리합니다. */
   tags?: string[];
+  /**
+   * 라이브 송출 방식. 수정에서 빼면 기존 값을 유지합니다.
+   * 백엔드가 아직 받지 않으면 모르는 필드라 무시됩니다.
+   */
+  liveMode?: LiveMode;
 }
 
 export interface UpdateLectureSettingsData {
