@@ -362,6 +362,13 @@ export default function LectureLivePage() {
     stageRef.current?.requestFullscreen?.().catch(() => undefined);
   };
 
+  // 새로고침하면 desiredRef가 처음 값(캠 켬)으로 돌아가서, 화면 공유만 하던 연사가
+  // 모르는 사이 캠이 켜지지 않도록 지금 방송 중인 송출 방식으로 맞춘 뒤 들어갑니다.
+  const handleResume = () => {
+    desiredRef.current.cam = status?.mode !== "SCREEN";
+    setHasJoined(true);
+  };
+
   // 확인 창은 전체 화면 밖에 뜨므로, 전체 화면을 먼저 풀고 띄웁니다.
   const handleEndClick = () => {
     if (isFullscreen) exitFullscreen();
@@ -474,7 +481,7 @@ export default function LectureLivePage() {
       >
         <button
           type="button"
-          onClick={() => setHasJoined(true)}
+          onClick={handleResume}
           className={stageButtonClass}
         >
           방송 이어가기
