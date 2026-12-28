@@ -45,6 +45,11 @@ interface CreateLectureReqType {
    * 빼면 false입니다.
    */
   liveOnly?: boolean;
+  /**
+   * 사설 강연이면 true. 학생회 승인 없이 바로 공개되고, 일정은 특별 강연처럼
+   * 직접 보내야 합니다. 신청 시작 시각을 비우면 개설하자마자 신청을 받습니다.
+   */
+  privateLecture?: boolean;
 }
 
 const createLecture = (data: CreateLectureReqType): Promise<LectureType> => {

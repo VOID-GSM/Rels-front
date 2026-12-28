@@ -42,6 +42,10 @@ interface LectureFormProps {
   hasEnrollments?: boolean;
   /** 정규 릴스는 일정을 서버가 정해서 날짜·시간·신청 기간·진행 시간 칸을 두지 않습니다. */
   isRegular?: boolean;
+  /** 사설 강연은 학생회 승인이 없고 신청을 개설자가 수락해서 안내 문구가 다릅니다. */
+  isPrivate?: boolean;
+  /** 제출 버튼 바로 위에 두는 내용. 개설 전에 받아야 하는 동의에 씁니다. */
+  beforeActions?: React.ReactNode;
   /** 개설할 수 없는 요일처럼, 채워도 저장할 수 없을 때 버튼을 잠급니다. */
   submitDisabled?: boolean;
 }
@@ -57,6 +61,8 @@ export default function LectureForm({
   enrollmentBasisAt,
   hasEnrollments = false,
   isRegular = false,
+  isPrivate = false,
+  beforeActions,
   submitDisabled = false,
 }: LectureFormProps) {
   const {
@@ -75,6 +81,7 @@ export default function LectureForm({
     enrollmentBasisAt,
     hasEnrollments,
     isRegular,
+    isPrivate,
   );
 
   const {
@@ -124,6 +131,9 @@ export default function LectureForm({
 
   // 좌석 신청자가 있는 강연은 라이브 전용으로 바꿀 수 없습니다. 이미 라이브 전용이면 되돌릴 수는 있습니다.
   const isLiveOnlyLocked = hasEnrollments && !liveOnly;
+
+  // 이미 연 사설 강연은 "개설하면 바로"로 되돌릴 수 없어서 시작 시각 칸만 둡니다.
+  const isOpenModeHidden = isPrivate && initialValues !== undefined;
 
   const handleSubmit = () => {
     if (!validate()) return;
@@ -477,8 +487,10 @@ export default function LectureForm({
               ))}
             </div>
             <p className="text-xs text-gray-500">
-              학생회가 확인하면 학생들이 라이브 시청을 신청할 수 있습니다. 강연
-              시작 10분 전부터 이 방식으로 방송을 켤 수 있고, 방송 직전에 바꿀
+              {isPrivate
+                ? "신청이 열리면 학생들이 라이브 시청을 신청할 수 있습니다."
+                : "학생회가 확인하면 학생들이 라이브 시청을 신청할 수 있습니다."}{" "}
+              강연 시작 10분 전부터 이 방식으로 방송을 켤 수 있고, 방송 직전에 바꿀
               수도 있습니다.
             </p>
           </div>
@@ -497,40 +509,48 @@ export default function LectureForm({
                 error={errors.applicationDeadline}
               />
               <p className="text-xs text-gray-500">
-                마감 뒤에 들어온 신청은 대기자로 서고, 학생회가 수락해야
-                확정됩니다.
+                {isPrivate
+                  ? "마감 뒤에는 좌석과 라이브 신청을 모두 받지 않습니다."
+                  : "마감 뒤에 들어온 신청은 대기자로 서고, 학생회가 수락해야 확정됩니다."}
               </p>
             </div>
 
             <div className="flex flex-col gap-2.5">
               <span className="text-sm font-medium text-gray-700">신청 시작</span>
-              <div className="inline-flex w-fit gap-0.5 rounded-xl bg-gray-100 p-1">
-                {(
-                  [
-                    { custom: false, label: `수락한 날 ${ENROLLMENT_OPEN_TIME}` },
-                    { custom: true, label: "직접 정하기" },
-                  ] as const
-                ).map(({ custom, label }) => (
-                  <button
-                    key={label}
-                    type="button"
-                    aria-pressed={useCustomOpenAt === custom}
-                    disabled={hasEnrollments}
-                    onClick={() => {
-                      setUseCustomOpenAt(custom);
-                      clearError("applicationOpenAt");
-                      clearError("applicationDeadline");
-                    }}
-                    className={`focusable rounded-lg px-3.5 py-1.5 text-sm font-medium transition-[background-color,box-shadow,color] disabled:cursor-not-allowed disabled:opacity-55 ${
-                      useCustomOpenAt === custom
-                        ? "bg-surface text-gray-900 shadow-e1"
-                        : "text-gray-600 hover:text-gray-900"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              {!isOpenModeHidden && (
+                <div className="inline-flex w-fit gap-0.5 rounded-xl bg-gray-100 p-1">
+                  {(
+                    [
+                      {
+                        custom: false,
+                        label: isPrivate
+                          ? "개설하면 바로"
+                          : `수락한 날 ${ENROLLMENT_OPEN_TIME}`,
+                      },
+                      { custom: true, label: "직접 정하기" },
+                    ] as const
+                  ).map(({ custom, label }) => (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-pressed={useCustomOpenAt === custom}
+                      disabled={hasEnrollments}
+                      onClick={() => {
+                        setUseCustomOpenAt(custom);
+                        clearError("applicationOpenAt");
+                        clearError("applicationDeadline");
+                      }}
+                      className={`focusable rounded-lg px-3.5 py-1.5 text-sm font-medium transition-[background-color,box-shadow,color] disabled:cursor-not-allowed disabled:opacity-55 ${
+                        useCustomOpenAt === custom
+                          ? "bg-surface text-gray-900 shadow-e1"
+                          : "text-gray-600 hover:text-gray-900"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
               {hasEnrollments && (
                 <p className="text-xs text-gray-500">
                   이미 신청한 학생이 있어 신청 시작 시각을 바꿀 수 없습니다.
@@ -549,10 +569,17 @@ export default function LectureForm({
                     disabled={hasEnrollments}
                   />
                   <p className="text-xs text-gray-500">
-                    학생회가 수락한 강연만 신청을 받습니다. 정한 시각이 지나서
-                    수락되면 수락하는 즉시 신청이 열립니다.
+                    {isOpenModeHidden
+                      ? "정한 시각부터 신청을 받습니다."
+                      : isPrivate
+                        ? "강연은 개설하면 바로 공개되고, 신청은 정한 시각부터 받습니다."
+                        : "학생회가 수락한 강연만 신청을 받습니다. 정한 시각이 지나서 수락되면 수락하는 즉시 신청이 열립니다."}
                   </p>
                 </>
+              ) : isPrivate ? (
+                <p className="text-xs text-gray-500">
+                  개설 버튼을 누르는 즉시 신청을 받습니다.
+                </p>
               ) : (
                 <p className="text-xs text-gray-500">
                   학생회가 수락한 날, 7교시가 끝나는 {ENROLLMENT_OPEN_TIME}부터
@@ -565,6 +592,8 @@ export default function LectureForm({
           </>
         )}
       </FormSection>
+
+      {beforeActions && <FormActions>{beforeActions}</FormActions>}
 
       <FormActions>
         <Button

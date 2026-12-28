@@ -100,6 +100,10 @@ export default function MyPage() {
     (lecture) => !enrolledLectureIds.has(lecture.lectureId),
   );
 
+  // 사설 강연은 개설자가 수락하기 전까지 라이브를 볼 수 없습니다.
+  const toLiveText = (enrollmentStatus: string) =>
+    enrollmentStatus === "LIVE_REQUESTED" ? "라이브 수락 대기 중" : "라이브";
+
   const toCreatorText = (lecture: {
     creatorName: string;
     creatorStudentNumber?: string;
@@ -128,7 +132,9 @@ export default function MyPage() {
     })),
     ...liveOnlyLectures.map((lecture) => ({
       ...lecture,
-      meta: [toCreatorText(lecture), "라이브"].filter(Boolean).join(" · "),
+      meta: [toCreatorText(lecture), toLiveText(lecture.enrollmentStatus)]
+        .filter(Boolean)
+        .join(" · "),
       liveOnly: true,
     })),
   ];

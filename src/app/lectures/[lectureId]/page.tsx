@@ -40,6 +40,15 @@ const LiveApplicantList = dynamic(
   },
 );
 
+const PrivateRequestList = dynamic(
+  () => import("@/components/lecture/PrivateRequestList"),
+  {
+    loading: () => (
+      <div className="h-32 w-full animate-pulse rounded-2xl bg-surface shadow-e1" />
+    ),
+  },
+);
+
 const ConfirmModal = dynamic(() => import("@/components/common/ConfirmModal"), {
   ssr: false,
 });
@@ -54,16 +63,19 @@ import type {
 } from "@/entities/lecture";
 import LectureMaterialSection from "@/components/lecture/LectureMaterialSection";
 import PreQuestionSection from "@/components/lecture/PreQuestionSection";
+import PrivateLectureTag from "@/components/lecture/PrivateLectureTag";
 import LiveApplyCard from "@/components/lecture/LiveApplyCard";
 import type { PreQuestionSectionMode } from "@/components/lecture/PreQuestionSection";
 import { usePreQuestionActions } from "./_hooks/usePreQuestionActions";
 import { useLectureMaterialActions } from "./_hooks/useLectureMaterialActions";
+import { usePrivateRequestActions } from "./_hooks/usePrivateRequestActions";
 import { useLiveApplicationActions } from "./_hooks/useLiveApplicationActions";
 import {
   getApplicationPhaseLabel,
   getDisplayLectureStatus,
   getLectureApprovalState,
-  getRegularApplicationWindow,
+  getApplicationWindow,
+  isPrivateLecture,
   useGetLecture,
   useEnrollLecture,
   useCancelEnrollment,
@@ -75,6 +87,7 @@ import {
   useDeleteLecture,
   useGetLiveStatus,
   useGetLiveApplicants,
+  useGetPrivateRequests,
   useGetPreQuestions,
   useGetMyPreQuestions,
 } from "@/entities/lecture";
@@ -264,6 +277,8 @@ export default function LectureDetailPage() {
     // 거절된 신청은 명단에 없습니다. 명단으로는 ENROLLED/WAITING만 알 수 있습니다.
     const fromRoster = getEnrollmentStatus(roster, user?.userId);
     if (fromRoster) return fromRoster;
+    // 수락 대기는 상세 응답에 늘 담겨 옵니다. 응답에 없다면 거절돼 지워진 것이라 되살리지 않습니다.
+    if (enrollResult === "REQUESTED") return null;
     if (enrollResult && enrollResult !== "ERROR") return enrollResult;
     return null;
   }, [lecture, roster, enrollResult, user]);
@@ -293,7 +308,20 @@ export default function LectureDetailPage() {
   const liveApplicants = useGetLiveApplicants(lectureId, {
     enabled: canSeeLiveApplicants,
   });
-  const liveApplicationActions = useLiveApplicationActions(lectureId);
+  const liveApplicationActions = useLiveApplicationActions(
+    lectureId,
+    !!lecture && isPrivateLecture(lecture),
+  );
+
+  // 사설 강연의 신청은 개설자와 학생회만 수락·거절합니다. 함께하는 연사자는 볼 수 없습니다.
+  const canDecideRequests =
+    !!lecture &&
+    isPrivateLecture(lecture) &&
+    (isAdmin || lecture.creatorId === user?.userId);
+  const privateRequests = useGetPrivateRequests(lectureId, {
+    enabled: canDecideRequests,
+  });
+  const privateRequestActions = usePrivateRequestActions(lectureId);
 
   // 사전질문: 연사·학생회는 전체를, 수강이 확정된 학생은 자기 질문만 봅니다.
   const isPreQuestionManager = isLiveSpeaker || isAdmin;
@@ -400,12 +428,13 @@ export default function LectureDetailPage() {
 
   // 정규 릴스는 1차·추가 모집 기간에만 신청과 취소를 받습니다. 특별 강연이면 null이고
   // 아래의 신청 시작·마감 규칙을 그대로 씁니다.
-  const regularWindow = getRegularApplicationWindow(lecture);
+  const applicationWindow = getApplicationWindow(lecture);
+  const isPrivate = isPrivateLecture(lecture);
   const isLiveOnly = lecture.liveOnly === true;
   const phaseLabel = getApplicationPhaseLabel(lecture);
   const handlePhaseEnd = () => {
-    if (!regularWindow || endedPhase === regularWindow.phase) return;
-    setEndedPhase(regularWindow.phase);
+    if (!applicationWindow || endedPhase === applicationWindow.phase) return;
+    setEndedPhase(applicationWindow.phase);
     refetchLecture();
   };
 
@@ -415,11 +444,11 @@ export default function LectureDetailPage() {
   // 마감이 지나도 신청은 막히지 않고 대기로만 들어갑니다. 상태가 CONFIRMED로 남아
   // 있어도 마찬가지라, 상태가 아닌 마감 시각을 보고 문구를 바꿉니다.
   const isAfterEnrollmentDeadline =
-    !regularWindow &&
+    !applicationWindow &&
     (hasDeadlinePassed || isAfterDeadline(lecture.applicationDeadline));
   // 마감됐거나 이미 신청자가 있으면 신청 시작 시각 계산이 틀린 것이므로 믿지 않습니다.
   const isBeforeEnrollmentOpen =
-    !regularWindow &&
+    !applicationWindow &&
     !hasEnrollmentOpened &&
     checkBeforeEnrollmentOpen({
       openAt: enrollmentOpenAt,
@@ -429,15 +458,18 @@ export default function LectureDetailPage() {
 
   // 정규 릴스는 지금 받고 있는 기간의 마감만 적습니다. 받지 않는 동안에는 적을 마감이 없습니다.
   const deadlineText = formatLectureDeadline(
-    regularWindow
-      ? regularWindow.next?.isDeadline
-        ? regularWindow.next.at
+    applicationWindow
+      ? applicationWindow.next?.isDeadline
+        ? applicationWindow.next.at
         : null
       : lecture.applicationDeadline,
   );
   // 이미 신청한 사람이 지금 취소할 수 없는 까닭. 취소할 수 있으면 null입니다.
-  const cancelBlockedNotice = regularWindow
-    ? regularWindow.cancelNotice
+  // 사설 강연에서 아직 수락되지 않은 신청은 마감 뒤에도 취소할 수 있습니다.
+  const cancelBlockedNotice = applicationWindow
+    ? enrollStatus === "REQUESTED"
+      ? null
+      : applicationWindow.cancelNotice
     : enrollStatus === "ENROLLED" && isAfterEnrollmentDeadline
       ? "마감되어 취소할 수 없습니다."
       : null;
@@ -503,11 +535,17 @@ export default function LectureDetailPage() {
     <Button variant="waiting" disabled className="w-full py-3">
       신청이 거절되었습니다
     </Button>
-  ) : enrollStatus === "ENROLLED" || enrollStatus === "WAITING" ? (
+  ) : enrollStatus ? (
     <>
       {/* 이미 신청한 사람에게는 버튼보다 지금 상태가 먼저 보여야 합니다. */}
       <p className="rounded-xl bg-main-soft py-2.5 text-center text-sm font-bold text-gray-900">
-        {enrollStatus === "ENROLLED" ? "신청했습니다" : "대기 중입니다"}
+        {enrollStatus === "REQUESTED"
+          ? "수락 대기 중입니다"
+          : enrollStatus === "WAITING"
+            ? "대기 중입니다"
+            : isPrivate
+              ? "신청이 확정되었습니다"
+              : "신청했습니다"}
       </p>
       {/* 마감 뒤에는 확정된 명단이 흔들리면 안 되므로 신청 취소만 막습니다.
         아직 확정되지 않은 대기는 마감 뒤에도 스스로 뺄 수 있어야 합니다.
@@ -525,22 +563,27 @@ export default function LectureDetailPage() {
         >
           {isCancelling
             ? "취소하는 중"
-            : enrollStatus === "ENROLLED"
+            : enrollStatus !== "WAITING"
               ? "신청 취소"
               : "대기 취소"}
         </Button>
       )}
+      {enrollStatus === "REQUESTED" && (
+        <p className="text-center text-xs text-gray-500">
+          개설자가 수락하면 신청이 확정됩니다.
+        </p>
+      )}
       {enrollStatus === "WAITING" && (
         <p className="text-center text-xs text-gray-500">
-          {regularWindow
+          {applicationWindow
             ? "신청 기간에 자리가 나면 순서대로 확정됩니다."
             : "학생회가 수락하면 신청이 확정됩니다."}
         </p>
       )}
     </>
-  ) : regularWindow?.closedLabel ? (
+  ) : applicationWindow?.closedLabel ? (
     <Button variant="waiting" disabled className="w-full py-3">
-      {regularWindow.closedLabel}
+      {applicationWindow.closedLabel}
     </Button>
   ) : (
     <Button
@@ -550,7 +593,7 @@ export default function LectureDetailPage() {
     >
       {isEnrolling
         ? "신청하는 중"
-        : isWaitlistOnly || isAfterEnrollmentDeadline
+        : !isPrivate && (isWaitlistOnly || isAfterEnrollmentDeadline)
           ? "대기로 신청하기"
           : "신청하기"}
     </Button>
@@ -562,7 +605,18 @@ export default function LectureDetailPage() {
     !isLiveOnly || isNotPublished || isCreator || isSpeaker || isLectureEnded;
   // 신청을 받지 않는 동안에는 "신청하면 대기로 간다"는 설명도 띄우지 않습니다.
   const showWaitlistReason =
-    !isLiveOnly && !enrollStatus && (regularWindow?.isOpen ?? true);
+    !isLiveOnly &&
+    !isPrivate &&
+    !enrollStatus &&
+    (applicationWindow?.isOpen ?? true);
+  // 사설 강연은 정원과 상관없이 신청을 받고, 자리는 개설자가 수락할 때 정해집니다.
+  const showPrivateNotice =
+    isPrivate &&
+    !isLiveOnly &&
+    !enrollStatus &&
+    !isCreator &&
+    !isSpeaker &&
+    applicationWindow?.isOpen === true;
 
   return (
     <>
@@ -578,6 +632,7 @@ export default function LectureDetailPage() {
                   : approvalState
               }
             />
+            {isPrivate && <PrivateLectureTag />}
             {phaseLabel && (
               <span className="tnum text-xs font-semibold text-gray-600">
                 {phaseLabel}
@@ -709,18 +764,18 @@ export default function LectureDetailPage() {
             {/* 공개되지 않은 강연에서 카운트다운이 돌면 신청을 받고 있는 것처럼
               보입니다. 승인 전에는 시계를 멈춰 둡니다. */}
             {/* 아직 신청이 안 열렸으면 마감이 아니라 시작까지를 셉니다. */}
-            {regularWindow ? (
-              regularWindow.next &&
+            {applicationWindow ? (
+              applicationWindow.next &&
               !isNotPublished &&
               !isPast && (
                 <div className="flex flex-col gap-2">
                   <span className="text-xs font-medium text-gray-500">
-                    {regularWindow.next.label}
+                    {applicationWindow.next.label}
                   </span>
                   <DeadlineCountdown
-                    deadline={regularWindow.next.at}
-                    endedLabel={regularWindow.next.endedLabel}
-                    urgent={regularWindow.next.isDeadline}
+                    deadline={applicationWindow.next.at}
+                    endedLabel={applicationWindow.next.endedLabel}
+                    urgent={applicationWindow.next.isDeadline}
                     onEnd={handlePhaseEnd}
                     className="text-[32px] leading-[0.95] tracking-[-0.02em]"
                   />
@@ -830,6 +885,11 @@ export default function LectureDetailPage() {
                 </p>
               )
             )}
+            {showPrivateNotice && (
+              <p className="text-center text-xs text-gray-500">
+                신청하면 개설자가 확인하고, 수락해야 확정됩니다.
+              </p>
+            )}
             {enrollResult === "ERROR" && (
               <p className="text-center text-sm text-error">
                 {enrollErrorMessage ??
@@ -856,12 +916,22 @@ export default function LectureDetailPage() {
                   applicantCount={lecture.liveApplicantCount}
                   isEnrolled={enrollStatus === "ENROLLED"}
                   isApplied={lecture.myLiveApplied ?? false}
+                  isRequested={lecture.myLiveRequested ?? false}
+                  needsAcceptance={isPrivate}
+                  blockedNotice={
+                    enrollStatus === "REQUESTED"
+                      ? "좌석 신청을 취소하면 라이브를 신청할 수 있습니다."
+                      : null
+                  }
                   isClosed={isLectureEnded}
                   onApply={liveApplicationActions.apply}
                   onCancel={liveApplicationActions.cancel}
                   isPending={liveApplicationActions.isPending}
-                  closedLabel={regularWindow?.closedLabel}
-                  cancelNotice={regularWindow?.cancelNotice}
+                  closedLabel={applicationWindow?.closedLabel}
+                  // 사설 강연의 라이브 신청은 마감 뒤에도 취소할 수 있습니다.
+                  cancelNotice={
+                    isPrivate ? null : applicationWindow?.cancelNotice
+                  }
                   liveOnly={isLiveOnly}
                 />
               </div>
@@ -914,6 +984,17 @@ export default function LectureDetailPage() {
           )}
 
           <div className="mt-16 grid gap-4 sm:grid-cols-2">
+            {canDecideRequests && !isLectureEnded && (
+              <PrivateRequestList
+                requests={privateRequests.data ?? []}
+                isLoading={privateRequests.isLoading}
+                isError={privateRequests.isError}
+                canAccept={!hasLectureStarted}
+                onAccept={privateRequestActions.accept}
+                onReject={privateRequestActions.requestReject}
+                decidingUserId={privateRequestActions.decidingUserId}
+              />
+            )}
             {/* 라이브 전용은 좌석이 없어 신청자·대기자 명단과 출석부를 두지 않습니다. */}
             {!isLiveOnly && (
               <>
@@ -938,18 +1019,21 @@ export default function LectureDetailPage() {
                     applicants={roster.enrolled}
                   />
                 )}
-                <ApplicantList
-                  type="waiting"
-                  waitingCount={waitingCount}
-                  applicants={roster.waiting}
-                  copyable={isAdmin}
-                  // 대기자를 신청자로 올릴지는 개설자와 학생회가 정합니다.
-                  onApprove={canDecide ? handleApprove : undefined}
-                  decidingUserId={decidingUserId}
-                  // 신청 마감 뒤에도 학생회는 사람을 뺄 수 있습니다.
-                  onRemove={isAdmin ? setRemoveTarget : undefined}
-                  removingUserId={removingUserId}
-                />
+                {/* 사설 강연에는 대기자가 없습니다. 신청은 위의 수락 대기 명단에 모입니다. */}
+                {!isPrivate && (
+                  <ApplicantList
+                    type="waiting"
+                    waitingCount={waitingCount}
+                    applicants={roster.waiting}
+                    copyable={isAdmin}
+                    // 대기자를 신청자로 올릴지는 개설자와 학생회가 정합니다.
+                    onApprove={canDecide ? handleApprove : undefined}
+                    decidingUserId={decidingUserId}
+                    // 신청 마감 뒤에도 학생회는 사람을 뺄 수 있습니다.
+                    onRemove={isAdmin ? setRemoveTarget : undefined}
+                    removingUserId={removingUserId}
+                  />
+                )}
                 {/* 거절 명단은 서버가 개설자·학생회에게만 내려줍니다. */}
                 {roster.rejected.length > 0 && (
                   <ApplicantList type="rejected" applicants={roster.rejected} />
@@ -990,6 +1074,23 @@ export default function LectureDetailPage() {
           onConfirm={() => removeEnrollment(removeTarget.userId)}
           onCancel={() => setRemoveTarget(null)}
           isPending={isRemoving}
+        />
+      )}
+
+      {privateRequestActions.rejectTarget && (
+        <ConfirmModal
+          title="신청 거절"
+          message={`${privateRequestActions.rejectTarget.name}님의 ${
+            privateRequestActions.rejectTarget.type === "SEAT"
+              ? "좌석"
+              : "라이브"
+          } 신청을 거절합니다. 신청이 지워지고 되돌릴 수 없습니다.`}
+          confirmLabel="거절"
+          confirmVariant="danger"
+          pendingLabel="거절하는 중"
+          onConfirm={privateRequestActions.confirmReject}
+          onCancel={privateRequestActions.cancelReject}
+          isPending={privateRequestActions.isPending}
         />
       )}
 

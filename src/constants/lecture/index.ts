@@ -51,6 +51,7 @@ export const ENROLLMENT_STATUS_LABEL = {
   ENROLLED: "신청 완료",
   WAITING: "대기 중",
   REJECTED: "거절됨",
+  REQUESTED: "수락 대기 중",
 } as const;
 
 /**
@@ -108,3 +109,12 @@ export const LIVE_MODE_OPTIONS = [
 
 /** 개설할 때 기본 송출 방식. 캠과 화면 공유를 함께 내보냅니다. */
 export const DEFAULT_LIVE_MODE = "BOTH" as const;
+
+/** 사설 강연은 학생회 확인 없이 공개돼서, 개설 전에 이 내용을 읽고 동의해야 합니다. */
+export const PRIVATE_LECTURE_RULES = [
+  "학생회 승인 없이 개설하는 즉시 전체 강연 목록에 공개됩니다.",
+  "좌석과 라이브 신청 모두 개설자가 직접 수락해야 확정됩니다. 강연이 시작되기 전까지 수락해 주세요.",
+  "수락한 사람이 한 명 이상 있어야 강연이 열립니다. 신청 마감까지 없으면 개설 불확정으로 표시됩니다.",
+  "장소 사용 허락과 강연 진행은 개설자가 책임집니다. 장소와 시간을 쓸 수 있는지 먼저 확인해 주세요.",
+  "강연과 관계없는 내용이나 다른 사람에게 불쾌감을 주는 내용은 올리지 않습니다.",
+] as const;

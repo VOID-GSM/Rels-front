@@ -11,6 +11,8 @@ import { parseLocalDateTime } from "@/shared/lib/serverDateTime";
  * 라이브 신청 인원만 셉니다. 둘을 합치지 않습니다.
  */
 const MIN_CONFIRMED_COUNT = 10;
+/** 사설 강연은 수락된 사람이 좌석이든 라이브든 한 명만 있어도 열립니다. */
+const PRIVATE_MIN_CONFIRMED_COUNT = 1;
 /** 진행 시간이 없는 예전 응답은 서버 기본값처럼 60분으로 봅니다. */
 const DEFAULT_DURATION_MINUTES = 60;
 
@@ -91,6 +93,7 @@ export const getDisplayLectureStatus = (
     | "confirmed"
     | "liveOnly"
     | "liveApplicantCount"
+    | "lectureType"
   >,
 ): LectureStatusType => {
   const lectureStatus = normalizeLectureStatus(lecture.lectureStatus);
@@ -111,13 +114,19 @@ export const getDisplayLectureStatus = (
   if (Number.isNaN(deadline.getTime())) return lectureStatus;
 
   // 목록 응답에는 라이브 신청 수가 없습니다. 위에서 확정이 아니었으므로 못 채운 것으로 봅니다.
-  const confirmingCount = lecture.liveOnly
-    ? (lecture.liveApplicantCount ?? 0)
-    : lecture.enrolledCount;
+  // 라이브 신청 수에는 좌석이 확정된 사람도 들어 있어서 사설 강연은 둘 중 큰 쪽이 전체입니다.
+  const isPrivate = lecture.lectureType === "PRIVATE";
+  const liveCount = lecture.liveApplicantCount ?? 0;
+  const confirmingCount = isPrivate
+    ? Math.max(lecture.enrolledCount, liveCount)
+    : lecture.liveOnly
+      ? liveCount
+      : lecture.enrolledCount;
 
   if (
     deadline.getTime() < Date.now() &&
-    confirmingCount < MIN_CONFIRMED_COUNT
+    confirmingCount <
+      (isPrivate ? PRIVATE_MIN_CONFIRMED_COUNT : MIN_CONFIRMED_COUNT)
   ) {
     return "UNCONFIRMED";
   }

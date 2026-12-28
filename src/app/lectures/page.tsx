@@ -6,7 +6,8 @@ import {
   getApplicationPhaseLabel,
   getDisplayLectureStatus,
   getLectureApprovalState,
-  getRegularApplicationWindow,
+  getApplicationWindow,
+  isPrivateLecture,
   useGetLectures,
 } from "@/entities/lecture";
 import type { LectureType } from "@/entities/lecture";
@@ -25,10 +26,10 @@ import { toGradeKeys } from "@/shared/lib/gradeCapacity";
 
 type LectureCategoryKey = "all" | "open" | "confirmed" | "past";
 
-/** 정규 릴스는 확정된 뒤에도 추가 모집을 받고, 잠긴 동안은 받지 않아서 단계로 판단합니다. */
+/** 정규 릴스와 사설 강연은 확정된 뒤에도 신청을 받을 수 있어서 상태가 아니라 단계로 판단합니다. */
 const isAcceptingApplications = (lecture: LectureType) =>
   getLectureApprovalState(lecture) === "approved" &&
-  (getRegularApplicationWindow(lecture)?.isOpen ??
+  (getApplicationWindow(lecture)?.isOpen ??
     getDisplayLectureStatus(lecture) === "OPEN");
 
 const isPastLecture = (lecture: LectureType) => {
@@ -95,6 +96,7 @@ function LectureGrid({ lectures }: { lectures: LectureType[] }) {
           waitingCount={lecture.waitingCount}
           approvalState={getLectureApprovalState(lecture)}
           phaseLabel={getApplicationPhaseLabel(lecture)}
+          isPrivate={isPrivateLecture(lecture)}
           liveOnly={lecture.liveOnly}
           focusGrades={toGradeKeys(lecture.targetGrades)}
           tags={lecture.tags}
