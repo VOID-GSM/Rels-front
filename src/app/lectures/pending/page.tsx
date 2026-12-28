@@ -86,7 +86,8 @@ export default function PendingLecturesPage() {
         <div className="flex flex-col gap-3">
           {pending.map((lecture) => (
             <PendingLectureCard
-              key={lecture.lectureId}
+              // 거절해도 목록에 남습니다. 사유가 새로 붙으면 카드를 다시 그려 거절 입력칸을 닫습니다.
+              key={`${lecture.lectureId}-${lecture.rejectionReason ?? ""}`}
               lecture={lecture}
               onApprove={() => approve(lecture.lectureId)}
               onReject={(reason) => reject(lecture.lectureId, reason)}
