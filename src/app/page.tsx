@@ -714,6 +714,16 @@ export default function ThisWeekPage() {
             </Button>
           )}
 
+          {/* 사설 강연은 수락해야 확정되므로, 수락할 사람에게 명단이 있는 곳을 알려 줍니다. */}
+          {isPrivate && (isCreator || isAdmin) && (
+            <Link
+              href={`/lectures/${lecture.lectureId}`}
+              className="focusable rounded-lg py-1 text-center text-sm font-semibold text-gray-700 underline-offset-4 hover:text-gray-900 hover:underline"
+            >
+              신청 수락하러 가기
+            </Link>
+          )}
+
           {/* 남은 자리가 있는데 왜 대기로 가는지 버튼만으로는 알 수 없어서 적어 둡니다. */}
           {showWaitlistReason && isAfterEnrollmentDeadline ? (
             <p className="text-center text-xs text-gray-500">
@@ -784,18 +794,21 @@ export default function ThisWeekPage() {
                 applicants={roster.enrolled}
               />
             )}
-            <ApplicantList
-              type="waiting"
-              waitingCount={waitingCount}
-              applicants={roster.waiting}
-              copyable={isAdmin}
-              // 대기자를 신청자로 올릴지는 개설자와 학생회가 정합니다.
-              onApprove={canDecide ? handleApprove : undefined}
-              decidingUserId={decidingUserId}
-              // 신청 마감 뒤에도 학생회는 사람을 뺄 수 있습니다.
-              onRemove={isAdmin ? setRemoveTarget : undefined}
-              removingUserId={removingUserId}
-            />
+            {/* 사설 강연에는 대기자가 없습니다. 신청은 상세 화면에서 수락합니다. */}
+            {!isPrivate && (
+              <ApplicantList
+                type="waiting"
+                waitingCount={waitingCount}
+                applicants={roster.waiting}
+                copyable={isAdmin}
+                // 대기자를 신청자로 올릴지는 개설자와 학생회가 정합니다.
+                onApprove={canDecide ? handleApprove : undefined}
+                decidingUserId={decidingUserId}
+                // 신청 마감 뒤에도 학생회는 사람을 뺄 수 있습니다.
+                onRemove={isAdmin ? setRemoveTarget : undefined}
+                removingUserId={removingUserId}
+              />
+            )}
             {/* 거절 명단은 서버가 개설자·학생회에게만 내려줍니다. */}
             {roster.rejected.length > 0 && (
               <ApplicantList type="rejected" applicants={roster.rejected} />

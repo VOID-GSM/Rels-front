@@ -40,6 +40,15 @@ const LiveApplicantList = dynamic(
   },
 );
 
+const PrivateRequestList = dynamic(
+  () => import("@/components/lecture/PrivateRequestList"),
+  {
+    loading: () => (
+      <div className="h-32 w-full animate-pulse rounded-2xl bg-surface shadow-e1" />
+    ),
+  },
+);
+
 const ConfirmModal = dynamic(() => import("@/components/common/ConfirmModal"), {
   ssr: false,
 });
@@ -58,6 +67,7 @@ import LiveApplyCard from "@/components/lecture/LiveApplyCard";
 import type { PreQuestionSectionMode } from "@/components/lecture/PreQuestionSection";
 import { usePreQuestionActions } from "./_hooks/usePreQuestionActions";
 import { useLectureMaterialActions } from "./_hooks/useLectureMaterialActions";
+import { usePrivateRequestActions } from "./_hooks/usePrivateRequestActions";
 import { useLiveApplicationActions } from "./_hooks/useLiveApplicationActions";
 import {
   getApplicationPhaseLabel,
@@ -76,6 +86,7 @@ import {
   useDeleteLecture,
   useGetLiveStatus,
   useGetLiveApplicants,
+  useGetPrivateRequests,
   useGetPreQuestions,
   useGetMyPreQuestions,
 } from "@/entities/lecture";
@@ -300,6 +311,16 @@ export default function LectureDetailPage() {
     lectureId,
     !!lecture && isPrivateLecture(lecture),
   );
+
+  // 사설 강연의 신청은 개설자와 학생회만 수락·거절합니다. 함께하는 연사자는 볼 수 없습니다.
+  const canDecideRequests =
+    !!lecture &&
+    isPrivateLecture(lecture) &&
+    (isAdmin || lecture.creatorId === user?.userId);
+  const privateRequests = useGetPrivateRequests(lectureId, {
+    enabled: canDecideRequests,
+  });
+  const privateRequestActions = usePrivateRequestActions(lectureId);
 
   // 사전질문: 연사·학생회는 전체를, 수강이 확정된 학생은 자기 질문만 봅니다.
   const isPreQuestionManager = isLiveSpeaker || isAdmin;
@@ -961,6 +982,17 @@ export default function LectureDetailPage() {
           )}
 
           <div className="mt-16 grid gap-4 sm:grid-cols-2">
+            {canDecideRequests && !isLectureEnded && (
+              <PrivateRequestList
+                requests={privateRequests.data ?? []}
+                isLoading={privateRequests.isLoading}
+                isError={privateRequests.isError}
+                canAccept={!hasLectureStarted}
+                onAccept={privateRequestActions.accept}
+                onReject={privateRequestActions.requestReject}
+                decidingUserId={privateRequestActions.decidingUserId}
+              />
+            )}
             {/* 라이브 전용은 좌석이 없어 신청자·대기자 명단과 출석부를 두지 않습니다. */}
             {!isLiveOnly && (
               <>
@@ -985,18 +1017,21 @@ export default function LectureDetailPage() {
                     applicants={roster.enrolled}
                   />
                 )}
-                <ApplicantList
-                  type="waiting"
-                  waitingCount={waitingCount}
-                  applicants={roster.waiting}
-                  copyable={isAdmin}
-                  // 대기자를 신청자로 올릴지는 개설자와 학생회가 정합니다.
-                  onApprove={canDecide ? handleApprove : undefined}
-                  decidingUserId={decidingUserId}
-                  // 신청 마감 뒤에도 학생회는 사람을 뺄 수 있습니다.
-                  onRemove={isAdmin ? setRemoveTarget : undefined}
-                  removingUserId={removingUserId}
-                />
+                {/* 사설 강연에는 대기자가 없습니다. 신청은 위의 수락 대기 명단에 모입니다. */}
+                {!isPrivate && (
+                  <ApplicantList
+                    type="waiting"
+                    waitingCount={waitingCount}
+                    applicants={roster.waiting}
+                    copyable={isAdmin}
+                    // 대기자를 신청자로 올릴지는 개설자와 학생회가 정합니다.
+                    onApprove={canDecide ? handleApprove : undefined}
+                    decidingUserId={decidingUserId}
+                    // 신청 마감 뒤에도 학생회는 사람을 뺄 수 있습니다.
+                    onRemove={isAdmin ? setRemoveTarget : undefined}
+                    removingUserId={removingUserId}
+                  />
+                )}
                 {/* 거절 명단은 서버가 개설자·학생회에게만 내려줍니다. */}
                 {roster.rejected.length > 0 && (
                   <ApplicantList type="rejected" applicants={roster.rejected} />
@@ -1037,6 +1072,23 @@ export default function LectureDetailPage() {
           onConfirm={() => removeEnrollment(removeTarget.userId)}
           onCancel={() => setRemoveTarget(null)}
           isPending={isRemoving}
+        />
+      )}
+
+      {privateRequestActions.rejectTarget && (
+        <ConfirmModal
+          title="신청 거절"
+          message={`${privateRequestActions.rejectTarget.name}님의 ${
+            privateRequestActions.rejectTarget.type === "SEAT"
+              ? "좌석"
+              : "라이브"
+          } 신청을 거절합니다. 신청이 지워지고 되돌릴 수 없습니다.`}
+          confirmLabel="거절"
+          confirmVariant="danger"
+          pendingLabel="거절하는 중"
+          onConfirm={privateRequestActions.confirmReject}
+          onCancel={privateRequestActions.cancelReject}
+          isPending={privateRequestActions.isPending}
         />
       )}
 
