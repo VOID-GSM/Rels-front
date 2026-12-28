@@ -72,7 +72,8 @@ export {
 export {
   getApplicationPhase,
   getApplicationPhaseLabel,
-  getRegularApplicationWindow,
+  getApplicationWindow,
+  isPrivateLecture,
   isRegularLecture,
 } from "./model/applicationPhase";
-export type { RegularApplicationWindow } from "./model/applicationPhase";
+export type { ApplicationWindow } from "./model/applicationPhase";

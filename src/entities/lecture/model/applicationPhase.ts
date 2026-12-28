@@ -12,6 +12,11 @@ export const isRegularLecture = (
   lecture: Pick<LectureType, "lectureType">,
 ): boolean => lecture.lectureType === "REGULAR";
 
+/** 학생회 승인 없이 열고, 개설자가 신청을 수락하는 사설 강연인지. */
+export const isPrivateLecture = (
+  lecture: Pick<LectureType, "lectureType">,
+): boolean => lecture.lectureType === "PRIVATE";
+
 const isPast = (value?: string | null): boolean => {
   const date = parseLocalDateTime(value);
   return date !== null && date.getTime() <= Date.now();
@@ -27,6 +32,15 @@ export const getApplicationPhase = (
   lecture: LectureType,
 ): ApplicationPhaseType | null => {
   let phase = lecture.applicationPhase ?? null;
+  if (isPrivateLecture(lecture)) {
+    if (phase === "BEFORE_OPEN" && isPast(lecture.applicationOpenAt)) {
+      phase = "FIRST";
+    }
+    if (phase === "FIRST" && isPast(lecture.applicationDeadline)) {
+      phase = "CLOSED";
+    }
+    return phase;
+  }
   if (!isRegularLecture(lecture)) return phase;
   if (getLectureApprovalState(lecture) !== "approved") return phase;
 
@@ -76,13 +90,16 @@ export const getApplicationPhaseLabel = (
   }
 };
 
-export interface RegularApplicationWindow {
+export interface ApplicationWindow {
   phase: ApplicationPhaseType;
-  /** 좌석·라이브 신청과 취소를 모두 받는 기간인지. 1차와 추가 모집뿐입니다. */
+  /** 좌석·라이브 신청을 받는 기간인지. 정규 릴스는 1차와 추가 모집, 사설 강연은 마감 전까지입니다. */
   isOpen: boolean;
   /** 신청을 못 받을 때 버튼 자리에 쓰는 문구 */
   closedLabel: string | null;
-  /** 이미 신청한 사람에게 왜 취소할 수 없는지 알리는 문구 */
+  /**
+   * 이미 신청한 사람에게 왜 취소할 수 없는지 알리는 문구. 사설 강연은 확정된 좌석에만
+   * 해당하고, 수락 대기 중인 신청과 라이브 신청은 마감 뒤에도 취소할 수 있습니다.
+   */
   cancelNotice: string | null;
   /** 다음에 단계가 바뀌는 시각. 더 바뀔 일이 없으면 null입니다. */
   next: {
@@ -95,13 +112,15 @@ export interface RegularApplicationWindow {
 }
 
 /**
- * 정규 릴스의 신청 창구 상태입니다. 홈과 상세가 같은 문구와 규칙을 씁니다.
- * 정규 릴스가 아니면 null이고, 그때는 기존 신청 시작·마감 규칙을 따릅니다.
+ * 기간이 아니면 신청을 아예 받지 않는 강연(정규 릴스·사설 강연)의 신청 창구 상태입니다.
+ * 홈과 상세가 같은 문구와 규칙을 씁니다. 특별 강연은 마감 뒤에도 대기로 받으므로 null이고,
+ * 그때는 기존 신청 시작·마감 규칙을 따릅니다.
  */
-export const getRegularApplicationWindow = (
+export const getApplicationWindow = (
   lecture: LectureType,
-): RegularApplicationWindow | null => {
-  if (!isRegularLecture(lecture)) return null;
+): ApplicationWindow | null => {
+  const isPrivate = isPrivateLecture(lecture);
+  if (!isRegularLecture(lecture) && !isPrivate) return null;
 
   const phase = getApplicationPhase(lecture) ?? "CLOSED";
   const toNext = (
@@ -137,7 +156,7 @@ export const getRegularApplicationWindow = (
         cancelNotice: null,
         next: toNext(
           lecture.applicationDeadline,
-          "1차 신청 마감까지",
+          isPrivate ? "신청 마감까지" : "1차 신청 마감까지",
           "신청 마감",
           true,
         ),
@@ -175,7 +194,9 @@ export const getRegularApplicationWindow = (
         phase,
         isOpen: false,
         closedLabel: "신청 마감",
-        cancelNotice: "신청 기간이 끝나 취소할 수 없습니다.",
+        cancelNotice: isPrivate
+          ? "마감되어 취소할 수 없습니다."
+          : "신청 기간이 끝나 취소할 수 없습니다.",
         next: null,
       };
   }

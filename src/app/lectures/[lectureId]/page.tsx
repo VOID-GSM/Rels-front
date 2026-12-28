@@ -63,7 +63,7 @@ import {
   getApplicationPhaseLabel,
   getDisplayLectureStatus,
   getLectureApprovalState,
-  getRegularApplicationWindow,
+  getApplicationWindow,
   useGetLecture,
   useEnrollLecture,
   useCancelEnrollment,
@@ -400,12 +400,12 @@ export default function LectureDetailPage() {
 
   // 정규 릴스는 1차·추가 모집 기간에만 신청과 취소를 받습니다. 특별 강연이면 null이고
   // 아래의 신청 시작·마감 규칙을 그대로 씁니다.
-  const regularWindow = getRegularApplicationWindow(lecture);
+  const applicationWindow = getApplicationWindow(lecture);
   const isLiveOnly = lecture.liveOnly === true;
   const phaseLabel = getApplicationPhaseLabel(lecture);
   const handlePhaseEnd = () => {
-    if (!regularWindow || endedPhase === regularWindow.phase) return;
-    setEndedPhase(regularWindow.phase);
+    if (!applicationWindow || endedPhase === applicationWindow.phase) return;
+    setEndedPhase(applicationWindow.phase);
     refetchLecture();
   };
 
@@ -415,11 +415,11 @@ export default function LectureDetailPage() {
   // 마감이 지나도 신청은 막히지 않고 대기로만 들어갑니다. 상태가 CONFIRMED로 남아
   // 있어도 마찬가지라, 상태가 아닌 마감 시각을 보고 문구를 바꿉니다.
   const isAfterEnrollmentDeadline =
-    !regularWindow &&
+    !applicationWindow &&
     (hasDeadlinePassed || isAfterDeadline(lecture.applicationDeadline));
   // 마감됐거나 이미 신청자가 있으면 신청 시작 시각 계산이 틀린 것이므로 믿지 않습니다.
   const isBeforeEnrollmentOpen =
-    !regularWindow &&
+    !applicationWindow &&
     !hasEnrollmentOpened &&
     checkBeforeEnrollmentOpen({
       openAt: enrollmentOpenAt,
@@ -429,15 +429,15 @@ export default function LectureDetailPage() {
 
   // 정규 릴스는 지금 받고 있는 기간의 마감만 적습니다. 받지 않는 동안에는 적을 마감이 없습니다.
   const deadlineText = formatLectureDeadline(
-    regularWindow
-      ? regularWindow.next?.isDeadline
-        ? regularWindow.next.at
+    applicationWindow
+      ? applicationWindow.next?.isDeadline
+        ? applicationWindow.next.at
         : null
       : lecture.applicationDeadline,
   );
   // 이미 신청한 사람이 지금 취소할 수 없는 까닭. 취소할 수 있으면 null입니다.
-  const cancelBlockedNotice = regularWindow
-    ? regularWindow.cancelNotice
+  const cancelBlockedNotice = applicationWindow
+    ? applicationWindow.cancelNotice
     : enrollStatus === "ENROLLED" && isAfterEnrollmentDeadline
       ? "마감되어 취소할 수 없습니다."
       : null;
@@ -532,15 +532,15 @@ export default function LectureDetailPage() {
       )}
       {enrollStatus === "WAITING" && (
         <p className="text-center text-xs text-gray-500">
-          {regularWindow
+          {applicationWindow
             ? "신청 기간에 자리가 나면 순서대로 확정됩니다."
             : "학생회가 수락하면 신청이 확정됩니다."}
         </p>
       )}
     </>
-  ) : regularWindow?.closedLabel ? (
+  ) : applicationWindow?.closedLabel ? (
     <Button variant="waiting" disabled className="w-full py-3">
-      {regularWindow.closedLabel}
+      {applicationWindow.closedLabel}
     </Button>
   ) : (
     <Button
@@ -562,7 +562,7 @@ export default function LectureDetailPage() {
     !isLiveOnly || isNotPublished || isCreator || isSpeaker || isLectureEnded;
   // 신청을 받지 않는 동안에는 "신청하면 대기로 간다"는 설명도 띄우지 않습니다.
   const showWaitlistReason =
-    !isLiveOnly && !enrollStatus && (regularWindow?.isOpen ?? true);
+    !isLiveOnly && !enrollStatus && (applicationWindow?.isOpen ?? true);
 
   return (
     <>
@@ -709,18 +709,18 @@ export default function LectureDetailPage() {
             {/* 공개되지 않은 강연에서 카운트다운이 돌면 신청을 받고 있는 것처럼
               보입니다. 승인 전에는 시계를 멈춰 둡니다. */}
             {/* 아직 신청이 안 열렸으면 마감이 아니라 시작까지를 셉니다. */}
-            {regularWindow ? (
-              regularWindow.next &&
+            {applicationWindow ? (
+              applicationWindow.next &&
               !isNotPublished &&
               !isPast && (
                 <div className="flex flex-col gap-2">
                   <span className="text-xs font-medium text-gray-500">
-                    {regularWindow.next.label}
+                    {applicationWindow.next.label}
                   </span>
                   <DeadlineCountdown
-                    deadline={regularWindow.next.at}
-                    endedLabel={regularWindow.next.endedLabel}
-                    urgent={regularWindow.next.isDeadline}
+                    deadline={applicationWindow.next.at}
+                    endedLabel={applicationWindow.next.endedLabel}
+                    urgent={applicationWindow.next.isDeadline}
                     onEnd={handlePhaseEnd}
                     className="text-[32px] leading-[0.95] tracking-[-0.02em]"
                   />
@@ -860,8 +860,8 @@ export default function LectureDetailPage() {
                   onApply={liveApplicationActions.apply}
                   onCancel={liveApplicationActions.cancel}
                   isPending={liveApplicationActions.isPending}
-                  closedLabel={regularWindow?.closedLabel}
-                  cancelNotice={regularWindow?.cancelNotice}
+                  closedLabel={applicationWindow?.closedLabel}
+                  cancelNotice={applicationWindow?.cancelNotice}
                   liveOnly={isLiveOnly}
                 />
               </div>
