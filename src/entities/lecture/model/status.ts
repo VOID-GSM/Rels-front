@@ -6,7 +6,11 @@ import type {
 } from "./types";
 import { parseLocalDateTime } from "@/shared/lib/serverDateTime";
 
-const MIN_CONFIRMED_ENROLLMENT_COUNT = 10;
+/**
+ * 개설이 확정되는 인원. 일반 강연은 현장(좌석 확정) 인원만, 라이브 전용 강연은
+ * 라이브 신청 인원만 셉니다. 둘을 합치지 않습니다.
+ */
+const MIN_CONFIRMED_COUNT = 10;
 /** 진행 시간이 없는 예전 응답은 서버 기본값처럼 60분으로 봅니다. */
 const DEFAULT_DURATION_MINUTES = 60;
 
@@ -85,6 +89,8 @@ export const getDisplayLectureStatus = (
     | "durationMinutes"
     | "lectureEndDateTime"
     | "confirmed"
+    | "liveOnly"
+    | "liveApplicantCount"
   >,
 ): LectureStatusType => {
   const lectureStatus = normalizeLectureStatus(lecture.lectureStatus);
@@ -97,16 +103,21 @@ export const getDisplayLectureStatus = (
   if (endTime !== null && endTime < Date.now()) return "CLOSED";
 
   if (lectureStatus !== "OPEN") return lectureStatus;
-  // 라이브 신청자까지 합쳐 확정되므로 좌석 인원만 보고 불확정으로 내리면 안 됩니다.
+  // 한 번 확정되면 인원이 줄어도 풀리지 않으므로 지금 인원보다 확정 여부가 먼저입니다.
   if (lecture.confirmed) return "CONFIRMED";
   if (!lecture.applicationDeadline) return lectureStatus;
 
   const deadline = new Date(lecture.applicationDeadline);
   if (Number.isNaN(deadline.getTime())) return lectureStatus;
 
+  // 목록 응답에는 라이브 신청 수가 없습니다. 위에서 확정이 아니었으므로 못 채운 것으로 봅니다.
+  const confirmingCount = lecture.liveOnly
+    ? (lecture.liveApplicantCount ?? 0)
+    : lecture.enrolledCount;
+
   if (
     deadline.getTime() < Date.now() &&
-    lecture.enrolledCount < MIN_CONFIRMED_ENROLLMENT_COUNT
+    confirmingCount < MIN_CONFIRMED_COUNT
   ) {
     return "UNCONFIRMED";
   }
