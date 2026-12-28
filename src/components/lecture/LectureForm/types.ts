@@ -41,6 +41,11 @@ export interface LectureFormValues {
    * 수정인데 서버가 값을 주지 않으면 넘기지 않습니다. 그러면 선택 영역을 숨기고 요청에서도 뺍니다.
    */
   liveMode?: LiveMode;
+  /**
+   * 라이브로만 진행할지. 수정인데 서버가 값을 주지 않으면 넘기지 않습니다.
+   * 그러면 선택 영역을 숨기고 요청에서도 뺍니다.
+   */
+  liveOnly?: boolean;
 }
 
 export interface LectureFormData {
@@ -51,7 +56,10 @@ export interface LectureFormData {
   lectureLocation?: string | null;
   lectureDate?: string | null;
   lectureTime?: string | null;
-  /** 서버가 계산해 주지 않습니다. 생성·수정 모두 이 값을 보내야 합니다. */
+  /**
+   * 특별 강연은 서버가 계산해 주지 않아서 생성·수정 모두 보내야 합니다.
+   * 정규 릴스는 일정을 서버가 정하므로 날짜·시간·신청 기간·진행 시간을 모두 뺍니다.
+   */
   applicationDeadline?: string | null;
   /** null이면 서버가 수락한 날 16:20 규칙으로 엽니다. */
   applicationOpenAt?: string | null;
@@ -62,6 +70,7 @@ export interface LectureFormData {
   targetGrades?: number[];
   tags?: string[];
   liveMode?: LiveMode;
+  liveOnly?: boolean;
 }
 
 export type FormErrors = {

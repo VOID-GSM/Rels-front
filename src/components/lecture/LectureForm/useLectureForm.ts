@@ -68,6 +68,11 @@ export function useLectureForm(
    * 검사를 건너뛰고 처음 값을 그대로 보냅니다.
    */
   hasEnrollments = false,
+  /**
+   * 정규 릴스인지. 일정을 서버가 정하므로 날짜·시간·신청 기간·진행 시간을
+   * 검사하지도 보내지도 않습니다.
+   */
+  isRegular = false,
 ) {
   const init = { ...DEFAULT_VALUES, ...initialValues };
   // DEFAULT_VALUES에 기본값을 두면 수정 화면에서도 늘 false가 돼 정해 둔 시각이 지워집니다.
@@ -103,6 +108,10 @@ export function useLectureForm(
   // 선택 영역을 숨기고 요청에서도 빼서, 제목만 고쳐도 서버 값이 바뀌지 않게 합니다.
   const [liveMode, setLiveMode] = useState<LiveMode | undefined>(
     initialValues ? initialValues.liveMode : DEFAULT_LIVE_MODE,
+  );
+  // 송출 방식과 같습니다. 수정인데 값을 모르면 undefined로 두고 숨깁니다.
+  const [liveOnly, setLiveOnly] = useState<boolean | undefined>(
+    initialValues ? initialValues.liveOnly : false,
   );
   const [applicationDeadline, setApplicationDeadline] = useState(
     init.applicationDeadline ?? "",
@@ -172,6 +181,12 @@ export function useLectureForm(
     setErrors({});
   };
 
+  const handleLiveOnlyChange = (next: boolean) => {
+    setLiveOnly(next);
+    // 숨겨지는 장소·정원 칸의 오류가 남아 있으면 다시 켰을 때 엉뚱하게 보입니다.
+    setErrors({});
+  };
+
   const validate = (): boolean => {
     const next: FormErrors = {};
     const missingFields: string[] = [];
@@ -192,7 +207,10 @@ export function useLectureForm(
       next.description = `강연 내용은 ${LECTURE_DESCRIPTION_MAX_LENGTH}자 이내로 입력해 주세요.`;
     }
 
-    if (capacityMode === "total") {
+    // 라이브로만 하면 좌석이 없어서 정원과 장소를 보지 않습니다.
+    if (liveOnly) {
+      // 검사할 정원이 없습니다.
+    } else if (capacityMode === "total") {
       const total = Number(totalCapacity);
       if (totalCapacity === "") {
         next.totalCapacity = "최대 인원을 입력해 주세요.";
@@ -250,7 +268,7 @@ export function useLectureForm(
     }
 
     // 학년별 정원에서 0명인 학년은 신청할 수 없어서, 서버가 중점 학년으로 받지 않습니다.
-    if (capacityMode === "grade") {
+    if (!liveOnly && capacityMode === "grade") {
       const gradeCapacity: Record<GradeKey, string> = {
         "1": grade1,
         "2": grade2,
@@ -267,37 +285,45 @@ export function useLectureForm(
       }
     }
 
-    if (!lectureLocation.trim()) {
+    if (!liveOnly && !lectureLocation.trim()) {
       next.lectureLocation = "장소를 입력해 주세요.";
       missingFields.push("장소");
     }
-    if (!lectureDate) {
+    if (!isRegular && !lectureDate) {
       next.lectureDate = "날짜를 입력해 주세요.";
       missingFields.push("날짜");
     }
-    if (!lectureTime) {
+    if (!isRegular && !lectureTime) {
       next.lectureTime = "시간을 입력해 주세요.";
       missingFields.push("시간");
     }
-    if (!applicationDeadline) {
+    if (!isRegular && !applicationDeadline) {
       next.applicationDeadline = "신청 마감일을 입력해 주세요.";
       missingFields.push("신청 마감일");
     }
     // 신청한 학생이 있으면 시작 시각은 처음 값 그대로 보내므로 따로 검사하지 않습니다.
-    if (!hasEnrollments && useCustomOpenAt && !applicationOpenAt) {
+    if (
+      !isRegular &&
+      !hasEnrollments &&
+      useCustomOpenAt &&
+      !applicationOpenAt
+    ) {
       next.applicationOpenAt = "신청 시작 시각을 입력해 주세요.";
       missingFields.push("신청 시작 시각");
     }
 
+    // 정규 릴스는 일정 칸이 없습니다. 값을 모두 비워 아래 날짜 검사를 건너뜁니다.
     const lectureDateTime =
-      lectureDate && lectureTime
+      !isRegular && lectureDate && lectureTime
         ? parseLocalDateTime(`${lectureDate}T${lectureTime}`)
         : null;
-    const deadlineDateTime = parseLocalDateTime(applicationDeadline);
+    const deadlineDateTime = isRegular
+      ? null
+      : parseLocalDateTime(applicationDeadline);
     const isDateChanged =
       lectureDate !== init.lectureDate || lectureTime !== init.lectureTime;
     const isDeadlineChanged = applicationDeadline !== init.applicationDeadline;
-    const openDateTime = useCustomOpenAt
+    const openDateTime = !isRegular && useCustomOpenAt
       ? parseLocalDateTime(applicationOpenAt)
       : null;
     const isOpenAtChanged = applicationOpenAt !== init.applicationOpenAt;
@@ -401,30 +427,37 @@ export function useLectureForm(
   const buildSubmitData = (): LectureFormData => ({
     title: title.trim(),
     description: description.trim(),
-    ...(capacityMode === "total"
-      ? { totalCapacity: Number(totalCapacity), capacityByGrade: null }
+    ...(liveOnly
+      ? { totalCapacity: null, capacityByGrade: null }
+      : capacityMode === "total"
+        ? { totalCapacity: Number(totalCapacity), capacityByGrade: null }
+        : {
+            totalCapacity: null,
+            capacityByGrade: {
+              "1": Number(grade1),
+              "2": Number(grade2),
+              "3": Number(grade3),
+            },
+          }),
+    lectureLocation: liveOnly ? null : lectureLocation.trim(),
+    ...(isRegular
+      ? {}
       : {
-          totalCapacity: null,
-          capacityByGrade: {
-            "1": Number(grade1),
-            "2": Number(grade2),
-            "3": Number(grade3),
-          },
+          lectureDate,
+          lectureTime,
+          applicationDeadline,
+          // 신청한 학생이 있으면 처음 값을 그대로 보내야 서버가 바뀌지 않았다고 봅니다.
+          applicationOpenAt: hasEnrollments
+            ? initialValues?.applicationOpenAt || null
+            : useCustomOpenAt
+              ? applicationOpenAt
+              : null,
+          durationMinutes,
         }),
-    lectureLocation: lectureLocation.trim(),
-    lectureDate,
-    lectureTime,
-    applicationDeadline,
-    // 신청한 학생이 있으면 처음 값을 그대로 보내야 서버가 바뀌지 않았다고 봅니다.
-    applicationOpenAt: hasEnrollments
-      ? initialValues?.applicationOpenAt || null
-      : useCustomOpenAt
-        ? applicationOpenAt
-        : null,
     speakerIds: speakers.map((speaker) => speaker.userId),
     preQuestionEnabled,
-    durationMinutes,
     liveMode,
+    liveOnly,
     // 폼에 든 값을 늘 그대로 보냅니다. 모두 지웠으면 빈 배열로 보내 서버 값도 비웁니다.
     targetGrades: GRADE_KEYS.filter((grade) => focusGrades.includes(grade)).map(
       Number,
@@ -446,6 +479,7 @@ export function useLectureForm(
       lectureTime,
       durationMinutes,
       liveMode,
+      liveOnly,
       applicationDeadline,
       useCustomOpenAt,
       applicationOpenAt,
@@ -480,6 +514,7 @@ export function useLectureForm(
     errors,
     clearError,
     handleModeChange,
+    handleLiveOnlyChange,
     isDurationLocked,
     validate,
     buildSubmitData,
