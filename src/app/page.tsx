@@ -21,6 +21,7 @@ import {
   getDisplayLectureStatus,
   getLectureApprovalState,
   getApplicationWindow,
+  isPrivateLecture,
   useGetLectures,
   useEnrollLecture,
   useCancelEnrollment,
@@ -386,6 +387,7 @@ export default function ThisWeekPage() {
 
   // 상세 페이지와 같습니다. 정규 릴스는 1차·추가 모집 기간에만 신청과 취소를 받습니다.
   const applicationWindow = getApplicationWindow(lecture);
+  const isPrivate = isPrivateLecture(lecture);
   const isLiveOnly = lecture.liveOnly === true;
   const phaseLabel = getApplicationPhaseLabel(lecture);
   const handlePhaseEnd = () => {
@@ -420,14 +422,28 @@ export default function ThisWeekPage() {
       : lecture.applicationDeadline,
   );
   // 이미 신청한 사람이 지금 취소할 수 없는 까닭. 취소할 수 있으면 null입니다.
+  // 사설 강연에서 아직 수락되지 않은 신청은 마감 뒤에도 취소할 수 있습니다.
   const cancelBlockedNotice = applicationWindow
-    ? applicationWindow.cancelNotice
+    ? enrollStatus === "REQUESTED"
+      ? null
+      : applicationWindow.cancelNotice
     : enrollStatus === "ENROLLED" && isAfterEnrollmentDeadline
       ? "마감되어 취소할 수 없습니다."
       : null;
   // 신청을 받지 않는 동안에는 "신청하면 대기로 간다"는 설명도 띄우지 않습니다.
   const showWaitlistReason =
-    !isLiveOnly && !enrollStatus && (applicationWindow?.isOpen ?? true);
+    !isLiveOnly &&
+    !isPrivate &&
+    !enrollStatus &&
+    (applicationWindow?.isOpen ?? true);
+  // 사설 강연은 정원과 상관없이 신청을 받고, 자리는 개설자가 수락할 때 정해집니다.
+  const showPrivateNotice =
+    isPrivate &&
+    !isLiveOnly &&
+    !enrollStatus &&
+    !isCreator &&
+    !isSpeaker &&
+    applicationWindow?.isOpen === true;
 
   // 상세 페이지와 같은 규칙: 강연자·일정·장소를 라벨 없이 한 줄로 두고
   // 이름만 진하게 해서 시선이 먼저 걸리게 합니다.
@@ -636,7 +652,13 @@ export default function ThisWeekPage() {
           ) : enrollStatus ? (
             <>
               <p className="rounded-xl bg-main-soft py-2.5 text-center text-sm font-bold text-gray-900">
-                {enrollStatus === "ENROLLED" ? "신청했습니다" : "대기 중입니다"}
+                {enrollStatus === "REQUESTED"
+          ? "수락 대기 중입니다"
+          : enrollStatus === "WAITING"
+            ? "대기 중입니다"
+            : isPrivate
+              ? "신청이 확정되었습니다"
+              : "신청했습니다"}
               </p>
               {/* 마감 뒤에는 확정된 명단이 흔들리면 안 되므로 신청 취소만 막습니다.
                 아직 확정되지 않은 대기는 마감 뒤에도 스스로 뺄 수 있어야 합니다.
@@ -654,10 +676,15 @@ export default function ThisWeekPage() {
                 >
                   {isCancelling
                     ? "취소하는 중"
-                    : enrollStatus === "ENROLLED"
+                    : enrollStatus !== "WAITING"
                       ? "신청 취소"
                       : "대기 취소"}
                 </Button>
+              )}
+              {enrollStatus === "REQUESTED" && (
+                <p className="text-center text-xs text-gray-500">
+                  개설자가 수락하면 신청이 확정됩니다.
+                </p>
               )}
               {enrollStatus === "WAITING" && (
                 <p className="text-center text-xs text-gray-500">
@@ -681,7 +708,7 @@ export default function ThisWeekPage() {
                 ? "불러오는 중"
                 : isEnrolling
                   ? "신청하는 중"
-                  : isWaitlistOnly || isAfterEnrollmentDeadline
+                  : !isPrivate && (isWaitlistOnly || isAfterEnrollmentDeadline)
                     ? "대기로 신청하기"
                     : "신청하기"}
             </Button>
@@ -703,6 +730,11 @@ export default function ThisWeekPage() {
                 {myGrade}학년 자리가 모두 차서 대기자로 등록됩니다.
               </p>
             )
+          )}
+          {showPrivateNotice && (
+            <p className="text-center text-xs text-gray-500">
+              신청하면 개설자가 확인하고, 수락해야 확정됩니다.
+            </p>
           )}
           {enrollResult === "ERROR" && (
             <p className="text-center text-sm text-error">
