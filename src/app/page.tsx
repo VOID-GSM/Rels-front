@@ -17,8 +17,10 @@ import PageShell from "@/components/layout/PageShell";
 import CreateLectureButton from "@/components/lecture/CreateLectureButton";
 import useAuthStore from "@/stores/authStore";
 import {
+  getApplicationPhaseLabel,
   getDisplayLectureStatus,
   getLectureApprovalState,
+  getRegularApplicationWindow,
   useGetLectures,
   useEnrollLecture,
   useCancelEnrollment,
@@ -28,12 +30,17 @@ import {
   useGetAttendances,
   useUpdateAttendances,
 } from "@/entities/lecture";
-import type { EnrollmentStatusType, LectureType } from "@/entities/lecture";
+import type {
+  ApplicationPhaseType,
+  EnrollmentStatusType,
+  LectureType,
+} from "@/entities/lecture";
 import { getApiErrorMessage } from "@/shared/lib/getApiErrorMessage";
 import { formatSpeakers } from "@/shared/lib/formatSpeakers";
 import { LECTURE_STATUS_TO_BADGE } from "@/constants/lecture";
 import {
   formatLectureDate,
+  formatLectureDeadline,
   formatLectureTime,
 } from "@/shared/lib/formatLectureSchedule";
 import {
@@ -98,8 +105,12 @@ function getLiveLectures(lectures: LectureType[]) {
   // 비교가 전부 false가 됩니다. 그대로 두면 어느 묶음에도 못 들어가 목록에서
   // 통째로 빠지고, 그 강연 하나뿐이면 첫 화면이 비어 버립니다.
   const key = (l: LectureType) => {
+    // 정규 릴스는 1차 마감이 지나도 추가 모집이 남아 있어서, 다음에 단계가 바뀌는 시각으로 셉니다.
     const time = new Date(
-      l.applicationDeadline ?? l.lectureDate ?? "9999-12-31",
+      getRegularApplicationWindow(l)?.next?.at ??
+        l.applicationDeadline ??
+        l.lectureDate ??
+        "9999-12-31",
     ).getTime();
     return Number.isNaN(time) ? Infinity : time;
   };
@@ -127,7 +138,7 @@ export default function ThisWeekPage() {
   const { user } = useAuthStore();
   const isAdmin = user?.role === "ADMIN";
 
-  const { data: lectures = [], isLoading } = useGetLectures();
+  const { data: lectures = [], isLoading, refetch } = useGetLectures();
 
   const liveLectures = useMemo(() => getLiveLectures(lectures), [lectures]);
   // 고른 강연은 id로만 들고, 실제로 세울 강연은 매 렌더 목록에서 다시 찾습니다.
@@ -164,9 +175,25 @@ export default function ThisWeekPage() {
   // 마감 카운트다운이 0에 닿는 순간 이 값이 켜지면서 버튼이 닫힙니다.
   const [hasDeadlinePassed, setHasDeadlinePassed] = useState(false);
 
+  // 정규 릴스는 카운트다운이 0에 닿을 때마다 단계가 바뀝니다. 상세 화면과 같게
+  // 단계마다 한 번만 목록을 다시 받습니다.
+  const [endedPhase, setEndedPhase] = useState<ApplicationPhaseType | null>(
+    null,
+  );
+
   const [enrollResult, setEnrollResult] = useState<
     EnrollmentStatusType | "ERROR" | null
   >(null);
+  // 신청 기간이 아니거나 같은 시간 강연과 겹치면 서버가 까닭을 알려 줍니다. 그대로 보여 줍니다.
+  const [enrollErrorMessage, setEnrollErrorMessage] = useState<string | null>(
+    null,
+  );
+  const showEnrollError = (error: unknown) => {
+    setEnrollResult("ERROR");
+    setEnrollErrorMessage(
+      getApiErrorMessage(error, { preferServerMessage: true }),
+    );
+  };
 
   // 지금 처리 중인 대기자. 그 줄의 버튼만 잠가서 명단 전체가 멈추지 않게 합니다.
   const [decidingUserId, setDecidingUserId] = useState<number | null>(null);
@@ -227,6 +254,7 @@ export default function ThisWeekPage() {
     // 다음 강연 버튼이 그 강연과 무관한 문구와 잠금으로 뜹니다.
     setHasEnrollmentOpened(false);
     setHasDeadlinePassed(false);
+    setEndedPhase(null);
     setEnrollResult(null);
     setDecidingUserId(null);
     setRemoveTarget(null);
@@ -236,13 +264,13 @@ export default function ThisWeekPage() {
     lectureId,
     {
       onSuccess: (data) => setEnrollResult(data.enrollmentStatus),
-      onError: () => setEnrollResult("ERROR"),
+      onError: showEnrollError,
     },
   );
   const { mutate: cancelEnrollment, isPending: isCancelling } =
     useCancelEnrollment(lectureId, {
       onSuccess: () => setEnrollResult(null),
-      onError: () => setEnrollResult("ERROR"),
+      onError: showEnrollError,
     });
 
   // 신청자/대기자 구분은 서버가 정합니다. 여기서는 순서만 그대로 받습니다.
@@ -356,14 +384,26 @@ export default function ThisWeekPage() {
       .join(" · "),
   }));
 
+  // 상세 페이지와 같습니다. 정규 릴스는 1차·추가 모집 기간에만 신청과 취소를 받습니다.
+  const regularWindow = getRegularApplicationWindow(lecture);
+  const isLiveOnly = lecture.liveOnly === true;
+  const phaseLabel = getApplicationPhaseLabel(lecture);
+  const handlePhaseEnd = () => {
+    if (!regularWindow || endedPhase === regularWindow.phase) return;
+    setEndedPhase(regularWindow.phase);
+    refetch();
+  };
+
   // 상세 페이지와 같은 규칙입니다. 신청은 개설한 날이 아니라 학생회가 수락한 날
   // 16:20부터 받습니다.
   const enrollmentOpenAt = getLectureEnrollmentOpenAt(lecture);
   // 마감이 지나도 신청은 막히지 않고 대기로만 들어갑니다. 문구만 바꿉니다.
   const isAfterEnrollmentDeadline =
-    hasDeadlinePassed || isAfterDeadline(lecture.applicationDeadline);
+    !regularWindow &&
+    (hasDeadlinePassed || isAfterDeadline(lecture.applicationDeadline));
   // 마감됐거나 이미 신청자가 있으면 신청 시작 시각 계산이 틀린 것이므로 믿지 않습니다.
   const isBeforeEnrollmentOpen =
+    !regularWindow &&
     !hasEnrollmentOpened &&
     checkBeforeEnrollmentOpen({
       openAt: enrollmentOpenAt,
@@ -371,15 +411,23 @@ export default function ThisWeekPage() {
       hasEnrollments: enrolledCount + waitingCount > 0,
     });
 
-  const [deadlineDate, deadlineTime] = (
-    lecture.applicationDeadline ?? ""
-  ).split("T");
-  const deadlineText = [
-    formatLectureDate(deadlineDate),
-    formatLectureTime(deadlineTime),
-  ]
-    .filter(Boolean)
-    .join(" ");
+  // 정규 릴스는 지금 받고 있는 기간의 마감만 적습니다.
+  const deadlineText = formatLectureDeadline(
+    regularWindow
+      ? regularWindow.next?.isDeadline
+        ? regularWindow.next.at
+        : null
+      : lecture.applicationDeadline,
+  );
+  // 이미 신청한 사람이 지금 취소할 수 없는 까닭. 취소할 수 있으면 null입니다.
+  const cancelBlockedNotice = regularWindow
+    ? regularWindow.cancelNotice
+    : enrollStatus === "ENROLLED" && isAfterEnrollmentDeadline
+      ? "마감되어 취소할 수 없습니다."
+      : null;
+  // 신청을 받지 않는 동안에는 "신청하면 대기로 간다"는 설명도 띄우지 않습니다.
+  const showWaitlistReason =
+    !isLiveOnly && !enrollStatus && (regularWindow?.isOpen ?? true);
 
   // 상세 페이지와 같은 규칙: 강연자·일정·장소를 라벨 없이 한 줄로 두고
   // 이름만 진하게 해서 시선이 먼저 걸리게 합니다.
@@ -393,7 +441,10 @@ export default function ThisWeekPage() {
   const metaParts = [
     { text: speakerText, strong: true },
     { text: scheduleText, strong: false },
-    { text: lecture.lectureLocation ?? "", strong: false },
+    {
+      text: isLiveOnly ? "라이브" : (lecture.lectureLocation ?? ""),
+      strong: false,
+    },
   ].filter((part) => Boolean(part.text));
 
   return (
@@ -421,6 +472,11 @@ export default function ThisWeekPage() {
 
         <div className="flex flex-wrap items-center gap-4">
           <Badge variant={LECTURE_STATUS_TO_BADGE[displayStatus]} />
+          {phaseLabel && (
+            <span className="tnum text-xs font-semibold text-gray-600">
+              {phaseLabel}
+            </span>
+          )}
           {(isCreator || isAdmin) && (
             <Link
               href={`/lectures/${lecture.lectureId}/edit`}
@@ -458,24 +514,41 @@ export default function ThisWeekPage() {
         <div className="mt-10 flex flex-wrap items-start gap-x-16 gap-y-8">
           {/* 게이지는 정원 이야기입니다. 마감 카운트다운 아래에 폭을 맞춰 깔면
               마감 진행률로 읽히기 때문에 자리 블록 안에만 둡니다. */}
-          <div className="flex flex-col gap-2">
-            <span className="text-xs font-medium text-gray-500">남은 자리</span>
-            <div className="flex items-baseline gap-2">
-              <span
-                className={`tnum text-[32px] font-bold leading-[0.95] tracking-[-0.03em] ${
-                  seatsLeft === 0 ? "text-gray-300" : "text-gray-900"
-                }`}
-              >
-                {seatsLeft}
-              </span>
-              <span className="tnum text-sm text-gray-500">
-                / {totalCapacity}자리
-              </span>
+          {!isLiveOnly && (
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-medium text-gray-500">남은 자리</span>
+              <div className="flex items-baseline gap-2">
+                <span
+                  className={`tnum text-[32px] font-bold leading-[0.95] tracking-[-0.03em] ${
+                    seatsLeft === 0 ? "text-gray-300" : "text-gray-900"
+                  }`}
+                >
+                  {seatsLeft}
+                </span>
+                <span className="tnum text-sm text-gray-500">
+                  / {totalCapacity}자리
+                </span>
+              </div>
             </div>
-          </div>
+          )}
 
           {/* 아직 신청이 안 열렸으면 마감이 아니라 시작까지를 셉니다. */}
-          {isBeforeEnrollmentOpen && enrollmentOpenAt ? (
+          {regularWindow ? (
+            regularWindow.next && (
+              <div className="flex flex-col gap-2">
+                <span className="text-xs font-medium text-gray-500">
+                  {regularWindow.next.label}
+                </span>
+                <DeadlineCountdown
+                  deadline={regularWindow.next.at}
+                  endedLabel={regularWindow.next.endedLabel}
+                  urgent={regularWindow.next.isDeadline}
+                  onEnd={handlePhaseEnd}
+                  className="text-[32px] leading-[0.95] tracking-[-0.02em]"
+                />
+              </div>
+            )
+          ) : isBeforeEnrollmentOpen && enrollmentOpenAt ? (
             <div className="flex flex-col gap-2">
               <span className="text-xs font-medium text-gray-500">
                 신청 시작까지
@@ -506,26 +579,30 @@ export default function ThisWeekPage() {
 
         {/* 폭이 넓으면 마감 카운트다운의 진행 바로 읽히기 쉬워서, 바로 위에
             무엇에 대한 게이지인지 라벨을 답니다. */}
-        <div className="mt-9 flex items-baseline justify-between gap-4">
-          <span className="text-xs font-medium text-gray-500">신청 현황</span>
-          <span className="tnum text-xs text-gray-500">
-            {enrolledCount}명 신청
-            {waitingCount > 0 ? ` · 대기 ${waitingCount}명` : ""}
-          </span>
-        </div>
-        <SeatMeter
-          enrolled={enrolledCount}
-          capacity={totalCapacity}
-          className="mt-2.5 h-2 rounded-full"
-        />
-        {/* 학년별로 자리를 나눈 강연은 총 정원만으로는 내가 낄 자리가 있는지
-            알 수 없어서, 상세 화면과 같은 자리에 학년별 정원을 적어 둡니다. */}
-        {showsGradeCapacity && (
-          <p className="tnum mt-2 text-right text-xs text-gray-500">
-            {(["1", "2", "3"] as const)
-              .map((g) => `${g}학년 ${lecture.capacityByGrade![g] ?? 0}`)
-              .join(" · ")}
-          </p>
+        {!isLiveOnly && (
+          <>
+            <div className="mt-9 flex items-baseline justify-between gap-4">
+              <span className="text-xs font-medium text-gray-500">신청 현황</span>
+              <span className="tnum text-xs text-gray-500">
+                {enrolledCount}명 신청
+                {waitingCount > 0 ? ` · 대기 ${waitingCount}명` : ""}
+              </span>
+            </div>
+            <SeatMeter
+              enrolled={enrolledCount}
+              capacity={totalCapacity}
+              className="mt-2.5 h-2 rounded-full"
+            />
+            {/* 학년별로 자리를 나눈 강연은 총 정원만으로는 내가 낄 자리가 있는지
+                알 수 없어서, 상세 화면과 같은 자리에 학년별 정원을 적어 둡니다. */}
+            {showsGradeCapacity && (
+              <p className="tnum mt-2 text-right text-xs text-gray-500">
+                {(["1", "2", "3"] as const)
+                  .map((g) => `${g}학년 ${lecture.capacityByGrade![g] ?? 0}`)
+                  .join(" · ")}
+              </p>
+            )}
+          </>
         )}
 
         <div className="mt-8 flex flex-col gap-2">
@@ -539,6 +616,14 @@ export default function ThisWeekPage() {
             <Button variant="waiting" disabled className="w-full py-3">
               강연 종료
             </Button>
+          ) : isLiveOnly ? (
+            // 좌석이 없는 강연이라 신청은 상세 화면의 라이브 신청에서 받습니다.
+            <Link
+              href={`/lectures/${lecture.lectureId}`}
+              className="focusable flex w-full items-center justify-center rounded-xl bg-main py-3 text-base font-semibold text-gray-900 shadow-e2 transition-[box-shadow,transform] duration-200 hover:-translate-y-px hover:shadow-e3"
+            >
+              라이브 신청 보기
+            </Link>
           ) : isBeforeEnrollmentOpen && enrollmentOpenAt ? (
             <Button variant="waiting" disabled className="w-full py-3">
               {formatEnrollmentOpenAt(enrollmentOpenAt)}부터 신청
@@ -554,10 +639,11 @@ export default function ThisWeekPage() {
                 {enrollStatus === "ENROLLED" ? "신청했습니다" : "대기 중입니다"}
               </p>
               {/* 마감 뒤에는 확정된 명단이 흔들리면 안 되므로 신청 취소만 막습니다.
-                아직 확정되지 않은 대기는 마감 뒤에도 스스로 뺄 수 있어야 합니다. */}
-              {enrollStatus === "ENROLLED" && isAfterEnrollmentDeadline ? (
+                아직 확정되지 않은 대기는 마감 뒤에도 스스로 뺄 수 있어야 합니다.
+                정규 릴스는 신청 기간이 아니면 대기 취소도 서버가 막습니다. */}
+              {cancelBlockedNotice ? (
                 <p className="text-center text-xs text-gray-500">
-                  마감되어 취소할 수 없습니다.
+                  {cancelBlockedNotice}
                 </p>
               ) : (
                 <Button
@@ -575,10 +661,16 @@ export default function ThisWeekPage() {
               )}
               {enrollStatus === "WAITING" && (
                 <p className="text-center text-xs text-gray-500">
-                  학생회가 수락하면 신청이 확정됩니다.
+                  {regularWindow
+                    ? "신청 기간에 자리가 나면 순서대로 확정됩니다."
+                    : "학생회가 수락하면 신청이 확정됩니다."}
                 </p>
               )}
             </>
+          ) : regularWindow?.closedLabel ? (
+            <Button variant="waiting" disabled className="w-full py-3">
+              {regularWindow.closedLabel}
+            </Button>
           ) : (
             <Button
               onClick={() => enrollLecture()}
@@ -596,17 +688,17 @@ export default function ThisWeekPage() {
           )}
 
           {/* 남은 자리가 있는데 왜 대기로 가는지 버튼만으로는 알 수 없어서 적어 둡니다. */}
-          {!enrollStatus && isAfterEnrollmentDeadline ? (
+          {showWaitlistReason && isAfterEnrollmentDeadline ? (
             <p className="text-center text-xs text-gray-500">
               마감 뒤 신청은 대기자로 등록되고, 학생회가 수락해야 확정됩니다.
             </p>
-          ) : !enrollStatus && hasNoGradeSeat ? (
+          ) : showWaitlistReason && hasNoGradeSeat ? (
             <p className="text-center text-xs text-gray-500">
               {myGrade}학년에 배정된 자리가 없어 대기자로 등록됩니다.
             </p>
           ) : (
-            isMyGradeTaken &&
-            !enrollStatus && (
+            showWaitlistReason &&
+            isMyGradeTaken && (
               <p className="text-center text-xs text-gray-500">
                 {myGrade}학년 자리가 모두 차서 대기자로 등록됩니다.
               </p>
@@ -614,7 +706,8 @@ export default function ThisWeekPage() {
           )}
           {enrollResult === "ERROR" && (
             <p className="text-center text-sm text-error">
-              신청하지 못했습니다. 잠시 후 다시 시도해 주세요.
+              {enrollErrorMessage ??
+                "신청하지 못했습니다. 잠시 후 다시 시도해 주세요."}
             </p>
           )}
           {deadlineText && (
@@ -636,45 +729,47 @@ export default function ThisWeekPage() {
         {/* 칩으로 강연을 바꿔도 같은 자리의 같은 컴포넌트라 React가 재조정만 해서,
             저장하지 않은 출석 체크가 다음 강연 명단에 그대로 옮겨 붙습니다.
             강연 id를 key로 걸어 강연이 바뀌면 명단을 통째로 새로 마운트합니다. */}
-        <div key={lecture.lectureId} className="mt-16 grid gap-4 sm:grid-cols-2">
-          {/* 학생회는 이번 주 강연 화면에서 바로 출석을 찍고 명단을 복사합니다. */}
-          {isAdmin ? (
-            <AttendanceList
-              currentCount={lecture.enrolledCount}
-              maxCount={totalCapacity}
-              attendances={orderByRoster(attendances ?? [], roster)}
-              isLoading={isLoadingAttendances}
-              isError={isAttendancesError}
-              isSaving={isSavingAttendances}
-              onSave={saveAttendances}
-              onRemove={setRemoveTarget}
+        {!isLiveOnly && (
+          <div key={lecture.lectureId} className="mt-16 grid gap-4 sm:grid-cols-2">
+            {/* 학생회는 이번 주 강연 화면에서 바로 출석을 찍고 명단을 복사합니다. */}
+            {isAdmin ? (
+              <AttendanceList
+                currentCount={lecture.enrolledCount}
+                maxCount={totalCapacity}
+                attendances={orderByRoster(attendances ?? [], roster)}
+                isLoading={isLoadingAttendances}
+                isError={isAttendancesError}
+                isSaving={isSavingAttendances}
+                onSave={saveAttendances}
+                onRemove={setRemoveTarget}
+                removingUserId={removingUserId}
+              />
+            ) : (
+              <ApplicantList
+                type="applicant"
+                currentCount={enrolledCount}
+                maxCount={totalCapacity}
+                applicants={roster.enrolled}
+              />
+            )}
+            <ApplicantList
+              type="waiting"
+              waitingCount={waitingCount}
+              applicants={roster.waiting}
+              copyable={isAdmin}
+              // 대기자를 신청자로 올릴지는 개설자와 학생회가 정합니다.
+              onApprove={canDecide ? handleApprove : undefined}
+              decidingUserId={decidingUserId}
+              // 신청 마감 뒤에도 학생회는 사람을 뺄 수 있습니다.
+              onRemove={isAdmin ? setRemoveTarget : undefined}
               removingUserId={removingUserId}
             />
-          ) : (
-            <ApplicantList
-              type="applicant"
-              currentCount={enrolledCount}
-              maxCount={totalCapacity}
-              applicants={roster.enrolled}
-            />
-          )}
-          <ApplicantList
-            type="waiting"
-            waitingCount={waitingCount}
-            applicants={roster.waiting}
-            copyable={isAdmin}
-            // 대기자를 신청자로 올릴지는 개설자와 학생회가 정합니다.
-            onApprove={canDecide ? handleApprove : undefined}
-            decidingUserId={decidingUserId}
-            // 신청 마감 뒤에도 학생회는 사람을 뺄 수 있습니다.
-            onRemove={isAdmin ? setRemoveTarget : undefined}
-            removingUserId={removingUserId}
-          />
-          {/* 거절 명단은 서버가 개설자·학생회에게만 내려줍니다. */}
-          {roster.rejected.length > 0 && (
-            <ApplicantList type="rejected" applicants={roster.rejected} />
-          )}
-        </div>
+            {/* 거절 명단은 서버가 개설자·학생회에게만 내려줍니다. */}
+            {roster.rejected.length > 0 && (
+              <ApplicantList type="rejected" applicants={roster.rejected} />
+            )}
+          </div>
+        )}
 
         {otherCount > 0 && (
           <Link
