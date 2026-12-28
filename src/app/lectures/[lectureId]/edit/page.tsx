@@ -30,7 +30,9 @@ import { toGradeKeys } from "@/shared/lib/gradeCapacity";
 function EditForm({ lecture }: { lecture: LectureType }) {
   const router = useRouter();
   const lectureId = lecture.lectureId;
-  const capacityMode = lecture.totalCapacity != null ? "total" : "grade";
+  // 라이브 전용은 정원이 모두 비어 있습니다. 현장 강연으로 되돌리면 기본인 전체 인원으로 시작합니다.
+  const capacityMode =
+    lecture.liveOnly || lecture.totalCapacity != null ? "total" : "grade";
 
   const { mutate: updateLecture, isPending: isUpdating } =
     useUpdateLecture(lectureId);

@@ -141,7 +141,10 @@ export default function PendingLectureCard({
             initialValues={{
               title: lecture.title,
               description: lecture.description,
-              capacityMode: lecture.totalCapacity != null ? "total" : "grade",
+              capacityMode:
+                lecture.liveOnly || lecture.totalCapacity != null
+                  ? "total"
+                  : "grade",
               totalCapacity: String(lecture.totalCapacity ?? ""),
               grade1: String(lecture.capacityByGrade?.["1"] ?? ""),
               grade2: String(lecture.capacityByGrade?.["2"] ?? ""),
