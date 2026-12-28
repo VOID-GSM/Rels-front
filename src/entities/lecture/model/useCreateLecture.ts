@@ -13,7 +13,8 @@ interface CreateLectureReqType {
   lectureDate?: string | null;
   lectureTime?: string | null;
   /**
-   * 신청 마감 시각. 서버가 계산해 주지 않으니 요청에 반드시 담아야 하고,
+   * 신청 마감 시각. 정규 릴스는 서버가 정하므로 보내지 않습니다.
+   * 특별 강연은 서버가 계산해 주지 않으니 요청에 반드시 담아야 하고,
    * 빠지면 400입니다. 사용자가 입력한 로컬 시각 문자열(`2026-09-10T18:00`)이라
    * 서버가 찍는 UTC 시각과 달리 parseServerDateTime을 쓰면 안 됩니다.
    * 서버는 "마감 < 강연 시작"만 검사합니다.
@@ -39,6 +40,11 @@ interface CreateLectureReqType {
    * 백엔드가 아직 받지 않으면 모르는 필드라 무시됩니다.
    */
   liveMode?: LiveMode;
+  /**
+   * 라이브로만 진행할지. true면 장소와 정원을 보내도 서버가 버립니다.
+   * 빼면 false입니다.
+   */
+  liveOnly?: boolean;
 }
 
 const createLecture = (data: CreateLectureReqType): Promise<LectureType> => {

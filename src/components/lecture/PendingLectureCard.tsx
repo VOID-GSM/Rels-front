@@ -9,7 +9,11 @@ import MarkdownContent from "@/components/common/MarkdownContent";
 import Pencil from "@/assets/svg/Pencil";
 import LectureForm from "@/components/lecture/LectureForm";
 import type { LectureFormData } from "@/components/lecture/LectureForm";
-import { useUpdateLecture } from "@/entities/lecture";
+import {
+  getLectureApprovalState,
+  isRegularLecture,
+  useUpdateLecture,
+} from "@/entities/lecture";
 import type { LectureType } from "@/entities/lecture";
 import {
   formatLectureDate,
@@ -23,6 +27,7 @@ import {
 import {
   getLectureEnrollmentOpenAt,
   formatEnrollmentOpenAt,
+  isAfterDeadline,
   isBeforeOpen,
 } from "@/shared/lib/enrollmentWindow";
 import { toLectureDuration } from "@/constants/lecture";
@@ -44,6 +49,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 }
 
 const capacityText = (lecture: LectureType) => {
+  if (lecture.liveOnly) return "정원 없음 (라이브 전용)";
   if (lecture.totalCapacity != null) return `전체 ${lecture.totalCapacity}명`;
   if (!lecture.capacityByGrade) return "";
 
@@ -96,6 +102,9 @@ export default function PendingLectureCard({
     .filter(Boolean)
     .join(" ");
 
+  // 정규 릴스는 승인 마감이 지나면 승인도 거절도 할 수 없습니다. 서버가 곧 목록에서 뺍니다.
+  const isApprovalClosed = isAfterDeadline(lecture.approvalDeadline);
+
   const startRejecting = () => {
     setRejectionReason("");
     setMode("reject");
@@ -132,7 +141,10 @@ export default function PendingLectureCard({
             initialValues={{
               title: lecture.title,
               description: lecture.description,
-              capacityMode: lecture.totalCapacity != null ? "total" : "grade",
+              capacityMode:
+                lecture.liveOnly || lecture.totalCapacity != null
+                  ? "total"
+                  : "grade",
               totalCapacity: String(lecture.totalCapacity ?? ""),
               grade1: String(lecture.capacityByGrade?.["1"] ?? ""),
               grade2: String(lecture.capacityByGrade?.["2"] ?? ""),
@@ -150,11 +162,13 @@ export default function PendingLectureCard({
                 (speaker) => speaker.userId !== lecture.creatorId,
               ),
               liveMode: lecture.liveMode ?? undefined,
+              liveOnly: lecture.liveOnly,
             }}
             onSubmit={handleSave}
             isPending={isSaving}
             submitLabel="저장"
             creatorId={lecture.creatorId}
+            isRegular={isRegularLecture(lecture)}
             enrollmentBasisAt={lecture.approvedAt ?? lecture.createdAt}
             extraAction={
               <Button
@@ -194,9 +208,17 @@ export default function PendingLectureCard({
               <DetailRow label="강연 일시" value={scheduleText} />
               <DetailRow
                 label="강연 장소"
-                value={lecture.lectureLocation ?? ""}
+                value={
+                  lecture.liveOnly ? "라이브" : (lecture.lectureLocation ?? "")
+                }
               />
               <DetailRow label="정원" value={capacityText(lecture)} />
+              {lecture.approvalDeadline && (
+                <DetailRow
+                  label="승인 마감"
+                  value={formatLectureDeadline(lecture.approvalDeadline)}
+                />
+              )}
               <DetailRow
                 label="신청 마감"
                 value={formatLectureDeadline(lecture.applicationDeadline)}
@@ -213,12 +235,24 @@ export default function PendingLectureCard({
               />
             </dl>
 
+            {/* 거절해도 승인 대기 목록에 남습니다. 아직 안 본 강연과 섞이지 않게 표시합니다. */}
+            {getLectureApprovalState(lecture) === "rejected" && (
+              <p className="rounded-xl bg-error-soft px-5 py-3 text-sm text-gray-700">
+                <span className="font-bold text-error">거절한 강연</span> ·{" "}
+                {lecture.rejectionReason}
+              </p>
+            )}
+
             <MarkdownContent size="sm">{lecture.description}</MarkdownContent>
 
-            {mode === "reject" ? (
+            {isApprovalClosed ? (
+              <p className="text-sm font-semibold text-gray-500">
+                승인 마감이 지나 이번 주에는 처리할 수 없습니다.
+              </p>
+            ) : mode === "reject" ? (
               <div className="flex flex-col gap-2.5">
                 <Input
-                  label="거절 사유 (선택)"
+                  label="거절 사유"
                   value={rejectionReason}
                   onChange={(e) => setRejectionReason(e.target.value)}
                   placeholder="개설자에게 전달할 사유를 적어 주세요."
@@ -228,7 +262,7 @@ export default function PendingLectureCard({
                   <Button
                     variant="danger"
                     onClick={() => onReject(rejectionReason)}
-                    disabled={isProcessing}
+                    disabled={isProcessing || !rejectionReason.trim()}
                     className="px-4 py-2 text-sm"
                   >
                     {isProcessing ? "거절하는 중" : "거절하기"}

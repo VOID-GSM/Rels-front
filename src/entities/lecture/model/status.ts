@@ -1,13 +1,33 @@
 import type {
+  LectureApprovalStateType,
   LectureStatusType,
   LectureType,
   RawLectureStatusType,
 } from "./types";
 import { parseLocalDateTime } from "@/shared/lib/serverDateTime";
 
-const MIN_CONFIRMED_ENROLLMENT_COUNT = 10;
+/**
+ * 개설이 확정되는 인원. 일반 강연은 현장(좌석 확정) 인원만, 라이브 전용 강연은
+ * 라이브 신청 인원만 셉니다. 둘을 합치지 않습니다.
+ */
+const MIN_CONFIRMED_COUNT = 10;
 /** 진행 시간이 없는 예전 응답은 서버 기본값처럼 60분으로 봅니다. */
 const DEFAULT_DURATION_MINUTES = 60;
+
+/**
+ * 승인 상태를 화면이 쓰는 값으로 나눕니다. 서버는 거절을 따로 표시하지 않고
+ * PENDING에 사유만 남기므로, 사유가 있는 PENDING을 거절로 봅니다.
+ * 승인 상태가 없는 예전 응답은 공개된 강연으로 봅니다.
+ */
+export const getLectureApprovalState = (
+  lecture: Pick<LectureType, "approvalStatus" | "rejectionReason">,
+): LectureApprovalStateType => {
+  if (lecture.approvalStatus === "EXPIRED") return "expired";
+  if (lecture.approvalStatus === "PENDING") {
+    return lecture.rejectionReason?.trim() ? "rejected" : "pending";
+  }
+  return "approved";
+};
 
 /**
  * 강연이 끝나는 시각. 서버가 계산한 lectureEndDateTime을 먼저 쓰고, 없으면
@@ -68,6 +88,9 @@ export const getDisplayLectureStatus = (
     | "lectureTime"
     | "durationMinutes"
     | "lectureEndDateTime"
+    | "confirmed"
+    | "liveOnly"
+    | "liveApplicantCount"
   >,
 ): LectureStatusType => {
   const lectureStatus = normalizeLectureStatus(lecture.lectureStatus);
@@ -80,14 +103,21 @@ export const getDisplayLectureStatus = (
   if (endTime !== null && endTime < Date.now()) return "CLOSED";
 
   if (lectureStatus !== "OPEN") return lectureStatus;
+  // 한 번 확정되면 인원이 줄어도 풀리지 않으므로 지금 인원보다 확정 여부가 먼저입니다.
+  if (lecture.confirmed) return "CONFIRMED";
   if (!lecture.applicationDeadline) return lectureStatus;
 
   const deadline = new Date(lecture.applicationDeadline);
   if (Number.isNaN(deadline.getTime())) return lectureStatus;
 
+  // 목록 응답에는 라이브 신청 수가 없습니다. 위에서 확정이 아니었으므로 못 채운 것으로 봅니다.
+  const confirmingCount = lecture.liveOnly
+    ? (lecture.liveApplicantCount ?? 0)
+    : lecture.enrolledCount;
+
   if (
     deadline.getTime() < Date.now() &&
-    lecture.enrolledCount < MIN_CONFIRMED_ENROLLMENT_COUNT
+    confirmingCount < MIN_CONFIRMED_COUNT
   ) {
     return "UNCONFIRMED";
   }

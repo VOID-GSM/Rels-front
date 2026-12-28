@@ -3,10 +3,13 @@
 import { useMemo, useState } from "react";
 import useAuthStore from "@/stores/authStore";
 import {
+  getApplicationPhaseLabel,
   getDisplayLectureStatus,
+  getLectureApprovalState,
+  getRegularApplicationWindow,
   useGetLectures,
 } from "@/entities/lecture";
-import type { LectureType, LectureStatusType } from "@/entities/lecture";
+import type { LectureType } from "@/entities/lecture";
 import LectureCard from "@/components/lecture/LectureCard";
 import Spinner from "@/components/common/Spinner";
 import CreateLectureButton from "@/components/lecture/CreateLectureButton";
@@ -22,18 +25,37 @@ import { toGradeKeys } from "@/shared/lib/gradeCapacity";
 
 type LectureCategoryKey = "all" | "open" | "confirmed" | "past";
 
+/** 정규 릴스는 확정된 뒤에도 추가 모집을 받고, 잠긴 동안은 받지 않아서 단계로 판단합니다. */
+const isAcceptingApplications = (lecture: LectureType) =>
+  getLectureApprovalState(lecture) === "approved" &&
+  (getRegularApplicationWindow(lecture)?.isOpen ??
+    getDisplayLectureStatus(lecture) === "OPEN");
+
+const isPastLecture = (lecture: LectureType) => {
+  const status = getDisplayLectureStatus(lecture);
+  return (
+    status === "CLOSED" ||
+    status === "UNCONFIRMED" ||
+    getLectureApprovalState(lecture) === "expired"
+  );
+};
+
 const LECTURE_CATEGORIES: {
   key: LectureCategoryKey;
   label: string;
-  matches: (status: LectureStatusType) => boolean;
+  matches: (lecture: LectureType) => boolean;
 }[] = [
   { key: "all", label: "전체", matches: () => true },
-  { key: "open", label: "신청 가능", matches: (s) => s === "OPEN" },
-  { key: "confirmed", label: "개설 확정", matches: (s) => s === "CONFIRMED" },
+  { key: "open", label: "신청 가능", matches: isAcceptingApplications },
+  {
+    key: "confirmed",
+    label: "개설 확정",
+    matches: (l) => getDisplayLectureStatus(l) === "CONFIRMED",
+  },
   {
     key: "past",
     label: "지난 강연",
-    matches: (s) => s === "CLOSED" || s === "UNCONFIRMED",
+    matches: isPastLecture,
   },
 ];
 
@@ -71,7 +93,9 @@ function LectureGrid({ lectures }: { lectures: LectureType[] }) {
           currentCount={lecture.enrolledCount}
           maxCount={getTotalCapacity(lecture)}
           waitingCount={lecture.waitingCount}
-          approvalStatus={lecture.approvalStatus}
+          approvalState={getLectureApprovalState(lecture)}
+          phaseLabel={getApplicationPhaseLabel(lecture)}
+          liveOnly={lecture.liveOnly}
           focusGrades={toGradeKeys(lecture.targetGrades)}
           tags={lecture.tags}
         />
@@ -96,15 +120,13 @@ export default function Home() {
     (l) => user != null && l.creatorId === user.userId,
   );
 
-  const openCount = lectures.filter(
-    (l) => getDisplayLectureStatus(l) === "OPEN",
-  ).length;
+  const openCount = lectures.filter(isAcceptingApplications).length;
 
   const filteredLectures = useMemo(() => {
     const cat =
       LECTURE_CATEGORIES.find((c) => c.key === selectedCategory) ??
       LECTURE_CATEGORIES[0];
-    return lectures.filter((l) => cat.matches(getDisplayLectureStatus(l)));
+    return lectures.filter(cat.matches);
   }, [lectures, selectedCategory]);
 
   const handleCategoryChange = (key: LectureCategoryKey) => {

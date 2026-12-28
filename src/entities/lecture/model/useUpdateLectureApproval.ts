@@ -4,9 +4,7 @@ import { patch } from "@/shared/api";
 import { lectureUrl } from "@/shared/api/apiUrls";
 import type { LectureApprovalRequest } from "./types";
 
-interface ApprovalVariables extends LectureApprovalRequest {
-  lectureId: number;
-}
+type ApprovalVariables = LectureApprovalRequest & { lectureId: number };
 
 const updateLectureApproval = ({
   lectureId,

@@ -13,6 +13,9 @@ export type {
   MyCreatedLecture,
   MyLectureEnrollmentsType,
   LectureApprovalStatusType,
+  LectureApprovalStateType,
+  LectureKindType,
+  ApplicationPhaseType,
   LectureApprovalRequest,
   AttendanceStatusType,
   LectureAttendance,
@@ -60,5 +63,13 @@ export type {
 export { prepareLiveTracks } from "./model/prepareLiveTracks";
 export {
   getDisplayLectureStatus,
+  getLectureApprovalState,
   normalizeLectureStatus,
 } from "./model/status";
+export {
+  getApplicationPhase,
+  getApplicationPhaseLabel,
+  getRegularApplicationWindow,
+  isRegularLecture,
+} from "./model/applicationPhase";
+export type { RegularApplicationWindow } from "./model/applicationPhase";

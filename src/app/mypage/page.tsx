@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import useAuthStore from "@/stores/authStore";
 import {
   useCancelEnrollmentById,
@@ -9,6 +10,7 @@ import {
   useGetMyLectureEnrollments,
 } from "@/entities/lecture";
 import { formatLectureDate } from "@/shared/lib/formatLectureSchedule";
+import { getApiErrorMessage } from "@/shared/lib/getApiErrorMessage";
 import dynamic from "next/dynamic";
 import CouncilBadge from "@/components/common/CouncilBadge";
 import PageShell from "@/components/layout/PageShell";
@@ -56,7 +58,11 @@ export default function MyPage() {
     useGetMyLectureEnrollments();
   const { mutate: deleteLecture, isPending: isDeleting } = useDeleteLecture();
   const { mutate: cancelEnrollment, isPending: isCancelling } =
-    useCancelEnrollmentById();
+    useCancelEnrollmentById({
+      // 정규 릴스는 신청 기간이 아니면 취소가 막힙니다. 언제 되는지 서버 문구를 그대로 보여 줍니다.
+      onError: (error) =>
+        toast.error(getApiErrorMessage(error, { preferServerMessage: true })),
+    });
   const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
 
   const handleLogout = () => {

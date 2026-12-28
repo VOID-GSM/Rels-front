@@ -1,7 +1,13 @@
 import { LECTURE_APPROVAL_NOTICE } from "@/constants/lecture";
 
 export type BadgeVariant =
-  "open" | "confirmed" | "closed" | "unconfirmed" | "pending" | "rejected";
+  | "open"
+  | "confirmed"
+  | "closed"
+  | "unconfirmed"
+  | "pending"
+  | "rejected"
+  | "expired";
 
 interface BadgeProps {
   variant: BadgeVariant;
@@ -38,14 +44,20 @@ const BADGE_CONFIG: Record<
   },
   // 학생회 승인 전. 개설자 본인에게만 보입니다.
   pending: {
-    label: LECTURE_APPROVAL_NOTICE.PENDING,
+    label: LECTURE_APPROVAL_NOTICE.pending,
     dot: "shadow-[inset_0_0_0_2px_var(--color-gray-400)]",
     text: "text-gray-500",
   },
   rejected: {
-    label: LECTURE_APPROVAL_NOTICE.REJECTED,
+    label: LECTURE_APPROVAL_NOTICE.rejected,
     dot: "bg-error",
     text: "text-error",
+  },
+  // 승인 마감까지 승인되지 않아 그 주에 열리지 못한 정규 릴스.
+  expired: {
+    label: LECTURE_APPROVAL_NOTICE.expired,
+    dot: "bg-gray-500",
+    text: "text-gray-500",
   },
 };
 

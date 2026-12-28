@@ -17,6 +17,7 @@ import Delete from "@/assets/svg/Delete";
 import LectureForm from "@/components/lecture/LectureForm";
 import type { LectureFormData } from "@/components/lecture/LectureForm";
 import {
+  isRegularLecture,
   useGetLecture,
   useUpdateLecture,
   useDeleteLecture,
@@ -29,7 +30,9 @@ import { toGradeKeys } from "@/shared/lib/gradeCapacity";
 function EditForm({ lecture }: { lecture: LectureType }) {
   const router = useRouter();
   const lectureId = lecture.lectureId;
-  const capacityMode = lecture.totalCapacity != null ? "total" : "grade";
+  // 라이브 전용은 정원이 모두 비어 있습니다. 현장 강연으로 되돌리면 기본인 전체 인원으로 시작합니다.
+  const capacityMode =
+    lecture.liveOnly || lecture.totalCapacity != null ? "total" : "grade";
 
   const { mutate: updateLecture, isPending: isUpdating } =
     useUpdateLecture(lectureId);
@@ -81,11 +84,13 @@ function EditForm({ lecture }: { lecture: LectureType }) {
             tags: lecture.tags ?? [],
             preQuestionEnabled: lecture.preQuestionEnabled ?? false,
             liveMode: lecture.liveMode ?? undefined,
+            liveOnly: lecture.liveOnly,
           }}
           onSubmit={handleSubmit}
           isPending={isUpdating}
           submitLabel="저장"
           creatorId={lecture.creatorId}
+          isRegular={isRegularLecture(lecture)}
           enrollmentBasisAt={lecture.approvedAt ?? lecture.createdAt}
           // 신청자가 있으면 서버가 신청 시작 시각 변경을 거절해서 폼에서 미리 잠급니다.
           hasEnrollments={lecture.enrolledCount + lecture.waitingCount > 0}

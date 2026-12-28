@@ -53,21 +53,20 @@ export const ENROLLMENT_STATUS_LABEL = {
   REJECTED: "거절됨",
 } as const;
 
-export const LECTURE_APPROVAL_LABEL = {
-  PENDING: "보류",
-  APPROVED: "수락",
-  REJECTED: "거절",
-} as const;
-
 /**
  * 개설자에게 보여 주는 승인 상태 문구입니다.
- * 학생회가 누르는 버튼(LECTURE_APPROVAL_LABEL)과 달리, 개설자 입장에서는
+ * 학생회가 누르는 버튼(수락·거절)과 달리, 개설자 입장에서는
  * "아직 안 올라갔다"는 결과보다 "학생회가 보고 있다"는 진행 상황이 필요합니다.
  */
 export const LECTURE_APPROVAL_NOTICE = {
-  PENDING: "학생회가 확인 중",
-  REJECTED: "개설 거절됨",
+  pending: "학생회가 확인 중",
+  rejected: "개설 거절됨",
+  expired: "승인 마감",
 } as const;
+
+/** 승인 마감까지 승인되지 않은 정규 릴스의 개설자에게 다음에 할 일을 알려 줍니다. */
+export const APPROVAL_EXPIRED_GUIDE =
+  "승인 마감으로 이번 주 미개설. 다음 주 월~수에 다시 개설해 주세요.";
 
 export const ATTENDANCE_STATUS_LABEL = {
   NONE: "미확인",

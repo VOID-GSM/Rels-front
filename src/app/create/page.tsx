@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import PageShell from "@/components/layout/PageShell";
@@ -7,14 +8,19 @@ import PageHeader from "@/components/layout/PageHeader";
 import BackLink from "@/components/layout/BackLink";
 import LectureForm from "@/components/lecture/LectureForm";
 import type { LectureFormData } from "@/components/lecture/LectureForm";
+import WeeklyScheduleNotice from "@/components/lecture/WeeklyScheduleNotice";
 import { useCreateLecture } from "@/entities/lecture";
 import { getApiErrorMessage } from "@/shared/lib/getApiErrorMessage";
+import { isWeeklyCreationDay } from "@/shared/lib/weeklySchedule";
 import useAuthStore from "@/stores/authStore";
 
 export default function CreateLecturePage() {
   const router = useRouter();
   const { user } = useAuthStore();
   const { mutate: createLecture, isPending } = useCreateLecture();
+  // 학생회가 열면 일정을 직접 정하는 특별 강연, 그 밖에는 주간 일정을 따르는 정규 릴스입니다.
+  const isRegular = user?.role !== "ADMIN";
+  const [openedAt] = useState(() => new Date());
 
   const handleSubmit = (data: LectureFormData) => {
     createLecture(data, {
@@ -33,6 +39,11 @@ export default function CreateLecturePage() {
         title="강연 개설"
         description="다른 학생들이 신청할 수 있는 강연을 엽니다. 개설 후에도 마감 전까지 수정할 수 있습니다."
       />
+      {isRegular && (
+        <div className="mb-3">
+          <WeeklyScheduleNotice now={openedAt} />
+        </div>
+      )}
       {/* 개설 버튼을 누른 뒤 목록에 안 보인다는 문의가 없도록, 쓰기 전에 알립니다. */}
       <p className="mb-8 rounded-xl bg-main-soft px-4 py-3.5 text-sm leading-relaxed text-gray-700">
         <span className="font-bold text-gray-900">
@@ -47,6 +58,8 @@ export default function CreateLecturePage() {
         isPending={isPending}
         submitLabel="강연 개설"
         creatorId={user?.userId}
+        isRegular={isRegular}
+        submitDisabled={isRegular && !isWeeklyCreationDay(openedAt)}
       />
     </PageShell>
   );
