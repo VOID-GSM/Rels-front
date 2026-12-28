@@ -51,6 +51,7 @@ export const ENROLLMENT_STATUS_LABEL = {
   ENROLLED: "신청 완료",
   WAITING: "대기 중",
   REJECTED: "거절됨",
+  REQUESTED: "수락 대기 중",
 } as const;
 
 /**

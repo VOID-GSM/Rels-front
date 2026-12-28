@@ -16,6 +16,8 @@ export const lectureQueryKeys = {
   // getLive 아래에 둬서 라이브 상태를 무효화하면 신청자 목록도 같이 새로 받습니다.
   getLiveApplicants: (id: number) =>
     [...lectureQueryKeys.all, id, "live", "applications"] as const,
+  getPrivateRequests: (id: number) =>
+    [...lectureQueryKeys.all, id, "privateRequests"] as const,
   getPreQuestions: (id: number) => [...lectureQueryKeys.all, id, "preQuestions"] as const,
   getMyPreQuestions: (id: number) => [...lectureQueryKeys.all, id, "preQuestions", "me"] as const,
 };

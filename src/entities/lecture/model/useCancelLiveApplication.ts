@@ -27,6 +27,8 @@ export const useCancelLiveApplication = (
         lectureQueryKeys.getOne(lectureId),
         (prev) => {
           if (!prev) return prev;
+          // 수락 전 신청은 인원에 세지 않아서 빼지도 않습니다.
+          if (prev.myLiveRequested) return { ...prev, myLiveRequested: false };
           return {
             ...prev,
             myLiveApplied: false,

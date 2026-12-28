@@ -28,6 +28,10 @@ export const useApplyLive = (
         lectureQueryKeys.getOne(lectureId),
         (prev) => {
           if (!prev) return prev;
+          // 사설 강연은 개설자가 수락해야 확정되고, 그전에는 인원에도 세지 않습니다.
+          if (prev.lectureType === "PRIVATE") {
+            return { ...prev, myLiveRequested: true };
+          }
           return {
             ...prev,
             myLiveApplied: true,

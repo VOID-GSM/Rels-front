@@ -6,6 +6,7 @@ export type {
   EnrollmentStatusType,
   EnrollmentApplicant,
   LiveApplicant,
+  PrivateLectureRequest,
   EnrollmentDecisionRequest,
   LectureSpeaker,
   LectureEnrollmentsType,
@@ -44,6 +45,8 @@ export { useDownloadLectureMaterial } from "./model/useDownloadLectureMaterial";
 export { useDeleteLectureMaterial } from "./model/useDeleteLectureMaterial";
 export { useGetEnrollments } from "./model/useGetEnrollments";
 export { useDecideEnrollment } from "./model/useDecideEnrollment";
+export { useGetPrivateRequests } from "./model/useGetPrivateRequests";
+export { useDecidePrivateRequest } from "./model/useDecidePrivateRequest";
 export { useGetPendingLectures } from "./model/useGetPendingLectures";
 export { useUpdateLectureApproval } from "./model/useUpdateLectureApproval";
 export { useGetAttendances } from "./model/useGetAttendances";

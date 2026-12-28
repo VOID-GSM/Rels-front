@@ -10,8 +10,13 @@ export type RawLectureStatusType = LectureStatusType | "CLOSE";
 /**
  * 내 신청 상태. 신청하지 않았으면 서버가 null로 내려줍니다.
  * REJECTED는 대기자였다가 학생회가 거절한 경우입니다.
+ * REQUESTED는 사설 강연에서 개설자의 수락을 기다리는 중입니다. 거절되면 신청이 지워져 null이 됩니다.
  */
-export type EnrollmentStatusType = "ENROLLED" | "WAITING" | "REJECTED";
+export type EnrollmentStatusType =
+  | "ENROLLED"
+  | "WAITING"
+  | "REJECTED"
+  | "REQUESTED";
 
 /** 함께 강연하는 사람들. 서버가 개설자까지 포함해서 내려줍니다. */
 export interface LectureSpeaker {
@@ -30,6 +35,19 @@ export interface EnrollmentApplicant {
   name: string;
   studentNumber: string;
   requestedAt: string;
+}
+
+/**
+ * 사설 강연에서 개설자의 수락을 기다리는 신청 하나 (GET /api/lectures/{id}/requests).
+ * 한 사람이 좌석과 라이브를 둘 다 신청하면 두 줄로 옵니다.
+ */
+export interface PrivateLectureRequest {
+  userId: number;
+  name: string;
+  /** 선생님·졸업생이면 null입니다. */
+  studentNumber: string | null;
+  type: "SEAT" | "LIVE";
+  requestedAt: string | null;
 }
 
 /**
@@ -97,7 +115,8 @@ export interface MyEnrolledLecture {
   lectureId: number;
   title: string;
   lectureStatus: RawLectureStatusType;
-  enrollmentStatus: "ENROLLED" | "WAITING" | string;
+  /** 라이브만 신청한 목록에서는 "LIVE", 사설 강연의 수락 전이면 "LIVE_REQUESTED"입니다. */
+  enrollmentStatus: EnrollmentStatusType | string;
   creatorName: string;
   creatorStudentNumber?: string;
   lectureLocation: string | null;
@@ -217,6 +236,8 @@ export interface LectureType {
    * 백엔드에 아직 없을 수 있습니다. 없으면 신청 버튼을 띄우지 않고 지금처럼 동작합니다.
    */
   myLiveApplied?: boolean;
+  /** 사설 강연에서 내 라이브 신청이 개설자의 수락을 기다리는 중인지. 상세 응답에만 옵니다. */
+  myLiveRequested?: boolean;
   /** 아래 값들은 주간 일정을 지원하지 않는 서버에는 없습니다. 없으면 특별 강연처럼 다룹니다. */
   lectureType?: LectureKindType;
   /** 서버가 응답할 때의 신청 단계. 화면에는 getApplicationPhase로 읽어 씁니다. */
