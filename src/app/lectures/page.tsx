@@ -7,6 +7,7 @@ import {
   getDisplayLectureStatus,
   getLectureApprovalState,
   getApplicationWindow,
+  isPrivateLecture,
   useGetLectures,
 } from "@/entities/lecture";
 import type { LectureType } from "@/entities/lecture";
@@ -95,6 +96,7 @@ function LectureGrid({ lectures }: { lectures: LectureType[] }) {
           waitingCount={lecture.waitingCount}
           approvalState={getLectureApprovalState(lecture)}
           phaseLabel={getApplicationPhaseLabel(lecture)}
+          isPrivate={isPrivateLecture(lecture)}
           liveOnly={lecture.liveOnly}
           focusGrades={toGradeKeys(lecture.targetGrades)}
           tags={lecture.tags}

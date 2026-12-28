@@ -63,6 +63,7 @@ import type {
 } from "@/entities/lecture";
 import LectureMaterialSection from "@/components/lecture/LectureMaterialSection";
 import PreQuestionSection from "@/components/lecture/PreQuestionSection";
+import PrivateLectureTag from "@/components/lecture/PrivateLectureTag";
 import LiveApplyCard from "@/components/lecture/LiveApplyCard";
 import type { PreQuestionSectionMode } from "@/components/lecture/PreQuestionSection";
 import { usePreQuestionActions } from "./_hooks/usePreQuestionActions";
@@ -631,6 +632,7 @@ export default function LectureDetailPage() {
                   : approvalState
               }
             />
+            {isPrivate && <PrivateLectureTag />}
             {phaseLabel && (
               <span className="tnum text-xs font-semibold text-gray-600">
                 {phaseLabel}

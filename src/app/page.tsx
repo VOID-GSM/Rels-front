@@ -10,6 +10,7 @@ import Button from "@/components/common/Button";
 import Spinner from "@/components/common/Spinner";
 import MarkdownContent from "@/components/common/MarkdownContent";
 import { toast } from "sonner";
+import PrivateLectureTag from "@/components/lecture/PrivateLectureTag";
 import SeatMeter from "@/components/lecture/SeatMeter";
 import DeadlineCountdown from "@/components/lecture/DeadlineCountdown";
 import LectureSwitcher from "@/components/lecture/LectureSwitcher";
@@ -488,6 +489,7 @@ export default function ThisWeekPage() {
 
         <div className="flex flex-wrap items-center gap-4">
           <Badge variant={LECTURE_STATUS_TO_BADGE[displayStatus]} />
+          {isPrivate && <PrivateLectureTag />}
           {phaseLabel && (
             <span className="tnum text-xs font-semibold text-gray-600">
               {phaseLabel}

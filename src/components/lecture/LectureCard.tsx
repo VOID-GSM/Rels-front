@@ -3,6 +3,7 @@ import Badge from "@/components/common/Badge";
 import type { BadgeVariant } from "@/components/common/Badge";
 import type { LectureApprovalStateType } from "@/entities/lecture";
 import type { GradeKey } from "@/shared/lib/gradeCapacity";
+import PrivateLectureTag from "./PrivateLectureTag";
 import SeatMeter from "./SeatMeter";
 import LectureGradeTags from "./LectureGradeTags";
 
@@ -17,6 +18,8 @@ interface LectureCardProps {
   approvalState?: LectureApprovalStateType;
   /** "1차 신청 중" 같은 신청 단계 문구. 없으면 배지만 보여 줍니다. */
   phaseLabel?: string | null;
+  /** 학생회 확인 없이 열린 사설 강연이면 표시를 붙입니다. */
+  isPrivate?: boolean;
   /** 라이브 전용이면 좌석이 없어서 인원 대신 "라이브"라고 적습니다. */
   liveOnly?: boolean;
   /** 표시용 중점 학년. 신청 제한과는 관계없습니다. */
@@ -33,6 +36,7 @@ function LectureCardContent({
   waitingCount,
   approvalState = "approved",
   phaseLabel,
+  isPrivate = false,
   liveOnly = false,
   focusGrades,
   tags,
@@ -49,6 +53,7 @@ function LectureCardContent({
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <Badge variant={badgeVariant} />
+            {isPrivate && <PrivateLectureTag />}
             {phaseLabel && (
               <span className="tnum text-xs font-semibold text-gray-600">
                 {phaseLabel}
