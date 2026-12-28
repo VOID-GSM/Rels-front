@@ -130,8 +130,11 @@ export interface MyLectureEnrollmentsType {
   liveAppliedLectures?: MyEnrolledLecture[];
 }
 
-/** 정규 릴스(주간 고정 일정)인지, 학생회가 일정을 직접 정하는 특별 강연인지. */
-export type LectureKindType = "REGULAR" | "SPECIAL";
+/**
+ * 정규 릴스(주간 고정 일정)인지, 학생회가 일정을 직접 정하는 특별 강연인지,
+ * 누구나 승인 없이 열고 개설자가 신청을 수락하는 사설 강연인지.
+ */
+export type LectureKindType = "REGULAR" | "SPECIAL" | "PRIVATE";
 
 /**
  * 신청 단계. LOCKED와 ADDITIONAL은 정규 릴스에만 있습니다.
