@@ -14,6 +14,14 @@ export interface LiveApplyCardProps {
   onApply: () => void;
   onCancel: () => void;
   isPending: boolean;
+  /**
+   * 정규 릴스가 신청 기간이 아닐 때 버튼 자리에 쓰는 문구. 이때는 취소도 막혀서,
+   * 이미 신청한 사람에게는 cancelNotice로 까닭을 알려 줍니다.
+   */
+  closedLabel?: string | null;
+  cancelNotice?: string | null;
+  /** 라이브로만 진행하는 강연이면 "자리가 없어도" 같은 안내가 맞지 않습니다. */
+  liveOnly?: boolean;
 }
 
 /**
@@ -28,6 +36,9 @@ export default function LiveApplyCard({
   onApply,
   onCancel,
   isPending,
+  closedLabel,
+  cancelNotice,
+  liveOnly = false,
 }: LiveApplyCardProps) {
   const appliedNotice = (
     <p className="rounded-xl bg-main-soft py-2.5 text-center text-sm font-bold text-gray-900">
@@ -47,6 +58,17 @@ export default function LiveApplyCard({
       <p className="text-center text-xs text-gray-500">
         강연이 끝나 라이브 신청을 받지 않습니다.
       </p>
+    )
+  ) : closedLabel ? (
+    isApplied ? (
+      <>
+        {appliedNotice}
+        <p className="text-center text-xs text-gray-500">{cancelNotice}</p>
+      </>
+    ) : (
+      <Button variant="waiting" disabled className="w-full py-3">
+        {closedLabel}
+      </Button>
     )
   ) : isApplied ? (
     <>
@@ -81,8 +103,9 @@ export default function LiveApplyCard({
           )}
         </div>
         <p className="text-xs text-gray-600">
-          자리가 없어도 라이브로 강연을 볼 수 있습니다. 신청 인원 제한은
-          없습니다.
+          {liveOnly
+            ? "라이브로만 진행하는 강연입니다. 신청 인원 제한은 없습니다."
+            : "자리가 없어도 라이브로 강연을 볼 수 있습니다. 신청 인원 제한은 없습니다."}
         </p>
       </div>
 
