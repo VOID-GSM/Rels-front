@@ -1,3 +1,5 @@
+import { parseLocalDateTime } from "./serverDateTime";
+
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
 /**
@@ -23,6 +25,15 @@ export function formatLectureTime(time?: string | null) {
   if (hour === undefined || minute === undefined) return time;
 
   return `${hour}:${minute}`;
+}
+
+/** "2026-08-27T16:20:00" → "목 16:20". 매주 되풀이되는 시각을 짧게 가리킬 때 씁니다. */
+export function formatWeekdayTime(dateTime?: string | null) {
+  const date = parseLocalDateTime(dateTime);
+  if (!date) return "";
+
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${WEEKDAYS[date.getDay()]} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 /** "16:30" + 60분 → "17:30". 자정을 넘기면 다음 날 시각으로 돌립니다. 못 읽으면 빈 문자열. */

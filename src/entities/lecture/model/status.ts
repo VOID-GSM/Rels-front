@@ -84,6 +84,7 @@ export const getDisplayLectureStatus = (
     | "lectureTime"
     | "durationMinutes"
     | "lectureEndDateTime"
+    | "confirmed"
   >,
 ): LectureStatusType => {
   const lectureStatus = normalizeLectureStatus(lecture.lectureStatus);
@@ -96,6 +97,8 @@ export const getDisplayLectureStatus = (
   if (endTime !== null && endTime < Date.now()) return "CLOSED";
 
   if (lectureStatus !== "OPEN") return lectureStatus;
+  // 라이브 신청자까지 합쳐 확정되므로 좌석 인원만 보고 불확정으로 내리면 안 됩니다.
+  if (lecture.confirmed) return "CONFIRMED";
   if (!lecture.applicationDeadline) return lectureStatus;
 
   const deadline = new Date(lecture.applicationDeadline);

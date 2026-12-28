@@ -130,6 +130,20 @@ export interface MyLectureEnrollmentsType {
   liveAppliedLectures?: MyEnrolledLecture[];
 }
 
+/** 정규 릴스(주간 고정 일정)인지, 학생회가 일정을 직접 정하는 특별 강연인지. */
+export type LectureKindType = "REGULAR" | "SPECIAL";
+
+/**
+ * 신청 단계. LOCKED와 ADDITIONAL은 정규 릴스에만 있습니다.
+ * 1차 마감까지 확정되지 않은 정규 릴스는 추가 모집 없이 계속 CLOSED입니다.
+ */
+export type ApplicationPhaseType =
+  | "BEFORE_OPEN"
+  | "FIRST"
+  | "LOCKED"
+  | "ADDITIONAL"
+  | "CLOSED";
+
 export interface GradeCapacities {
   "1": number;
   "2": number;
@@ -200,6 +214,21 @@ export interface LectureType {
    * 백엔드에 아직 없을 수 있습니다. 없으면 신청 버튼을 띄우지 않고 지금처럼 동작합니다.
    */
   myLiveApplied?: boolean;
+  /** 아래 값들은 주간 일정을 지원하지 않는 서버에는 없습니다. 없으면 특별 강연처럼 다룹니다. */
+  lectureType?: LectureKindType;
+  /** 서버가 응답할 때의 신청 단계. 화면에는 getApplicationPhase로 읽어 씁니다. */
+  applicationPhase?: ApplicationPhaseType;
+  /** 개설 확정 여부. 한 번 확정되면 인원이 줄어도 true입니다. */
+  confirmed?: boolean;
+  /** 라이브로만 진행하는 강연. 장소와 정원이 없고 라이브 신청만 받습니다. */
+  liveOnly?: boolean;
+  /**
+   * 승인 마감과 추가 모집 기간. 정규 릴스에만 있고 특별 강연은 null입니다.
+   * 오프셋 없는 한국 시간이라 parseLocalDateTime으로 읽습니다.
+   */
+  approvalDeadline?: string | null;
+  additionalOpenAt?: string | null;
+  additionalDeadline?: string | null;
   createdAt: string;
 }
 
