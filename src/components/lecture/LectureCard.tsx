@@ -15,6 +15,10 @@ interface LectureCardProps {
   waitingCount?: number;
   /** 학생회 승인 전이면 카드를 회색으로 눕히고 상태를 바꿔 답니다. */
   approvalState?: LectureApprovalStateType;
+  /** "1차 신청 중" 같은 신청 단계 문구. 없으면 배지만 보여 줍니다. */
+  phaseLabel?: string | null;
+  /** 라이브 전용이면 좌석이 없어서 인원 대신 "라이브"라고 적습니다. */
+  liveOnly?: boolean;
   /** 표시용 중점 학년. 신청 제한과는 관계없습니다. */
   focusGrades?: GradeKey[];
   tags?: string[];
@@ -28,6 +32,8 @@ function LectureCardContent({
   maxCount,
   waitingCount,
   approvalState = "approved",
+  phaseLabel,
+  liveOnly = false,
   focusGrades,
   tags,
 }: LectureCardProps) {
@@ -41,7 +47,14 @@ function LectureCardContent({
     <>
       <div className="flex flex-1 flex-col justify-between gap-3 p-5">
         <div className="flex flex-col gap-2">
-          <Badge variant={badgeVariant} />
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Badge variant={badgeVariant} />
+            {phaseLabel && (
+              <span className="tnum text-xs font-semibold text-gray-600">
+                {phaseLabel}
+              </span>
+            )}
+          </div>
           <p className="line-clamp-2 break-words text-[17px] font-bold leading-snug text-gray-900">
             {title}
           </p>
@@ -54,27 +67,37 @@ function LectureCardContent({
 
         <div className="flex flex-col gap-1">
           <p className="truncate text-sm text-gray-600">{speaker}</p>
-          <div className="tnum flex items-baseline gap-1.5 text-sm text-gray-600">
-            <span className="font-semibold text-gray-900">{currentCount}</span>
-            {maxCount ? (
-              <span className="text-gray-500">/ {maxCount}명</span>
-            ) : (
-              <span className="text-gray-500">명 신청</span>
-            )}
-            {waitingCount && waitingCount > 0 ? (
-              <span className="text-xs text-gray-500">대기 {waitingCount}</span>
-            ) : null}
-          </div>
+          {liveOnly ? (
+            <p className="text-sm font-semibold text-gray-900">라이브</p>
+          ) : (
+            <div className="tnum flex items-baseline gap-1.5 text-sm text-gray-600">
+              <span className="font-semibold text-gray-900">
+                {currentCount}
+              </span>
+              {maxCount ? (
+                <span className="text-gray-500">/ {maxCount}명</span>
+              ) : (
+                <span className="text-gray-500">명 신청</span>
+              )}
+              {waitingCount && waitingCount > 0 ? (
+                <span className="text-xs text-gray-500">
+                  대기 {waitingCount}
+                </span>
+              ) : null}
+            </div>
+          )}
         </div>
       </div>
 
-      <SeatMeter
-        enrolled={currentCount}
-        capacity={maxCount ?? 0}
-        muted={
-          isNotPublished || status === "closed" || status === "unconfirmed"
-        }
-      />
+      {!liveOnly && (
+        <SeatMeter
+          enrolled={currentCount}
+          capacity={maxCount ?? 0}
+          muted={
+            isNotPublished || status === "closed" || status === "unconfirmed"
+          }
+        />
+      )}
     </>
   );
 }
