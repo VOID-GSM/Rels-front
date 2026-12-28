@@ -13,6 +13,7 @@ export type {
   MyCreatedLecture,
   MyLectureEnrollmentsType,
   LectureApprovalStatusType,
+  LectureApprovalStateType,
   LectureApprovalRequest,
   AttendanceStatusType,
   LectureAttendance,
@@ -60,5 +61,6 @@ export type {
 export { prepareLiveTracks } from "./model/prepareLiveTracks";
 export {
   getDisplayLectureStatus,
+  getLectureApprovalState,
   normalizeLectureStatus,
 } from "./model/status";

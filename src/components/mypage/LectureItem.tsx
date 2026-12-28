@@ -1,10 +1,12 @@
 import Link from "next/link";
 import {
+  getLectureApprovalState,
   normalizeLectureStatus,
   type MyCreatedLecture,
   type MyEnrolledLecture,
 } from "@/entities/lecture";
 import {
+  APPROVAL_EXPIRED_GUIDE,
   LECTURE_APPROVAL_NOTICE,
   LECTURE_STATUS_LABEL,
 } from "@/constants/lecture";
@@ -33,15 +35,13 @@ export default function LectureItem({
   ];
 
   // 개설한 강연에만 붙습니다. 승인 전에는 강연 상태보다 이게 먼저 알 일입니다.
-  const approvalStatus =
-    "approvalStatus" in lecture ? lecture.approvalStatus : undefined;
-  const isRejected = approvalStatus === "REJECTED";
+  const approvalState =
+    "approvalStatus" in lecture ? getLectureApprovalState(lecture) : "approved";
+  const isRejected = approvalState === "rejected";
   const approvalNotice =
-    approvalStatus === "PENDING"
-      ? LECTURE_APPROVAL_NOTICE.PENDING
-      : isRejected
-        ? LECTURE_APPROVAL_NOTICE.REJECTED
-        : null;
+    approvalState === "approved"
+      ? null
+      : LECTURE_APPROVAL_NOTICE[approvalState];
   const rejectionReason =
     isRejected && "rejectionReason" in lecture ? lecture.rejectionReason : null;
 
@@ -90,6 +90,11 @@ export default function LectureItem({
         {rejectionReason && (
           <span className="line-clamp-1 text-xs text-gray-600">
             사유 · {rejectionReason}
+          </span>
+        )}
+        {approvalState === "expired" && (
+          <span className="text-xs leading-relaxed text-gray-600">
+            {APPROVAL_EXPIRED_GUIDE}
           </span>
         )}
       </Link>

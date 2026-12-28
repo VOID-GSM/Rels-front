@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import useAuthStore from "@/stores/authStore";
 import {
   getDisplayLectureStatus,
+  getLectureApprovalState,
   useGetLectures,
 } from "@/entities/lecture";
 import type { LectureType, LectureStatusType } from "@/entities/lecture";
@@ -71,7 +72,7 @@ function LectureGrid({ lectures }: { lectures: LectureType[] }) {
           currentCount={lecture.enrolledCount}
           maxCount={getTotalCapacity(lecture)}
           waitingCount={lecture.waitingCount}
-          approvalStatus={lecture.approvalStatus}
+          approvalState={getLectureApprovalState(lecture)}
           focusGrades={toGradeKeys(lecture.targetGrades)}
           tags={lecture.tags}
         />

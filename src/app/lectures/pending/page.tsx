@@ -13,6 +13,7 @@ import {
   useGetPendingLectures,
   useUpdateLectureApproval,
 } from "@/entities/lecture";
+import { getApiErrorMessage } from "@/shared/lib/getApiErrorMessage";
 
 export default function PendingLecturesPage() {
   const router = useRouter();
@@ -35,9 +36,10 @@ export default function PendingLecturesPage() {
           : "거절했습니다.",
       );
     },
-    onError: () => {
+    onError: (error) => {
       setProcessingId(null);
-      toast.error("처리하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+      // 승인 마감이 지나면 400입니다. 왜 안 되는지 서버 문구를 그대로 보여 줍니다.
+      toast.error(getApiErrorMessage(error, { preferServerMessage: true }));
     },
   });
 
@@ -61,8 +63,8 @@ export default function PendingLecturesPage() {
     setProcessingId(lectureId);
     updateApproval({
       lectureId,
-      approvalStatus: "REJECTED",
-      rejectionReason: rejectionReason.trim() || undefined,
+      approvalStatus: "PENDING",
+      rejectionReason: rejectionReason.trim(),
     });
   };
 

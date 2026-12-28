@@ -1,4 +1,5 @@
 import type {
+  LectureApprovalStateType,
   LectureStatusType,
   LectureType,
   RawLectureStatusType,
@@ -8,6 +9,21 @@ import { parseLocalDateTime } from "@/shared/lib/serverDateTime";
 const MIN_CONFIRMED_ENROLLMENT_COUNT = 10;
 /** 진행 시간이 없는 예전 응답은 서버 기본값처럼 60분으로 봅니다. */
 const DEFAULT_DURATION_MINUTES = 60;
+
+/**
+ * 승인 상태를 화면이 쓰는 값으로 나눕니다. 서버는 거절을 따로 표시하지 않고
+ * PENDING에 사유만 남기므로, 사유가 있는 PENDING을 거절로 봅니다.
+ * 승인 상태가 없는 예전 응답은 공개된 강연으로 봅니다.
+ */
+export const getLectureApprovalState = (
+  lecture: Pick<LectureType, "approvalStatus" | "rejectionReason">,
+): LectureApprovalStateType => {
+  if (lecture.approvalStatus === "EXPIRED") return "expired";
+  if (lecture.approvalStatus === "PENDING") {
+    return lecture.rejectionReason?.trim() ? "rejected" : "pending";
+  }
+  return "approved";
+};
 
 /**
  * 강연이 끝나는 시각. 서버가 계산한 lectureEndDateTime을 먼저 쓰고, 없으면

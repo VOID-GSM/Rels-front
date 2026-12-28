@@ -60,6 +60,7 @@ import { useLectureMaterialActions } from "./_hooks/useLectureMaterialActions";
 import { useLiveApplicationActions } from "./_hooks/useLiveApplicationActions";
 import {
   getDisplayLectureStatus,
+  getLectureApprovalState,
   useGetLecture,
   useEnrollLecture,
   useCancelEnrollment,
@@ -75,6 +76,7 @@ import {
   useGetMyPreQuestions,
 } from "@/entities/lecture";
 import {
+  APPROVAL_EXPIRED_GUIDE,
   DEFAULT_LECTURE_DURATION_MINUTES,
   LECTURE_STATUS_TO_BADGE,
   LIVE_MODE_LABEL,
@@ -258,9 +260,7 @@ export default function LectureDetailPage() {
     lecture?.speakers?.some((speaker) => speaker.userId === user?.userId) ??
     lecture?.creatorId === user?.userId;
   const isApprovedLecture =
-    !!lecture &&
-    lecture.approvalStatus !== "PENDING" &&
-    lecture.approvalStatus !== "REJECTED";
+    !!lecture && getLectureApprovalState(lecture) === "approved";
   const canUseLive =
     isApprovedLecture &&
     (isLiveSpeaker ||
@@ -333,9 +333,11 @@ export default function LectureDetailPage() {
 
   // 학생회 승인 전후. 아직 공개되지 않은 강연은 신청도 마감도 의미가 없어서,
   // 개설 상태 대신 승인 상태를 앞세우고 흐르는 값은 모두 멈춰 둡니다.
-  const isAwaitingApproval = lecture.approvalStatus === "PENDING";
-  const isRejected = lecture.approvalStatus === "REJECTED";
-  const isNotPublished = isAwaitingApproval || isRejected;
+  const approvalState = getLectureApprovalState(lecture);
+  const isAwaitingApproval = approvalState === "pending";
+  const isRejected = approvalState === "rejected";
+  const isApprovalExpired = approvalState === "expired";
+  const isNotPublished = approvalState !== "approved";
 
   const handleConfirmDelete = () => {
     deleteLecture(lectureId, { onSuccess: () => router.push("/lectures") });
@@ -441,6 +443,10 @@ export default function LectureDetailPage() {
     <Button variant="waiting" disabled className="w-full py-3">
       개설이 거절된 강연입니다
     </Button>
+  ) : isApprovalExpired ? (
+    <Button variant="waiting" disabled className="w-full py-3">
+      이번 주에 열리지 않은 강연입니다
+    </Button>
   ) : isAwaitingApproval ? (
     <Button variant="waiting" disabled className="w-full py-3">
       학생회 확인을 기다리는 중입니다
@@ -517,11 +523,9 @@ export default function LectureDetailPage() {
           <div className="flex flex-wrap items-center gap-4">
             <Badge
               variant={
-                isRejected
-                  ? "rejected"
-                  : isAwaitingApproval
-                    ? "pending"
-                    : LECTURE_STATUS_TO_BADGE[displayStatus]
+                approvalState === "approved"
+                  ? LECTURE_STATUS_TO_BADGE[displayStatus]
+                  : approvalState
               }
             />
             {(isCreator || isAdmin) && (
@@ -599,14 +603,23 @@ export default function LectureDetailPage() {
               >
                 {isRejected
                   ? "학생회가 개설을 거절했습니다"
-                  : "학생회가 확인하고 있습니다"}
+                  : isApprovalExpired
+                    ? "승인 마감으로 이번 주에 열리지 않았습니다"
+                    : "학생회가 확인하고 있습니다"}
               </p>
               <p className="text-sm leading-relaxed text-gray-700">
                 {isRejected
-                  ? (lecture.rejectionReason ??
-                    "학생회가 따로 남긴 사유가 없습니다.")
-                  : "확인이 끝나면 학생들에게 공개됩니다. 그전까지는 개설자와 학생회에게만 보입니다."}
+                  ? lecture.rejectionReason
+                  : isApprovalExpired
+                    ? APPROVAL_EXPIRED_GUIDE
+                    : "확인이 끝나면 학생들에게 공개됩니다. 그전까지는 개설자와 학생회에게만 보입니다."}
               </p>
+              {/* 거절된 채로 마감을 넘긴 강연은 왜 못 열렸는지 사유도 함께 남깁니다. */}
+              {isApprovalExpired && lecture.rejectionReason && (
+                <p className="text-sm leading-relaxed text-gray-700">
+                  거절 사유 · {lecture.rejectionReason}
+                </p>
+              )}
               {isRejected && (isCreator || isAdmin) && (
                 <p className="mt-1 text-xs text-gray-600">
                   위쪽 삭제로 정리할 수 있습니다.
@@ -747,7 +760,8 @@ export default function LectureDetailPage() {
             )}
             {lecture.applicationDeadline &&
               displayStatus !== "CLOSED" &&
-              !isRejected && (
+              !isRejected &&
+              !isApprovalExpired && (
                 <p className="tnum text-center text-xs text-gray-500">
                   {deadlineText} 마감
                 </p>

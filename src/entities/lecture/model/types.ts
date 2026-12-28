@@ -47,14 +47,27 @@ export interface LiveApplicant {
   appliedAt: string | null;
 }
 
-/** 학생회 승인 상태. 학생이 강연을 만들면 PENDING으로 시작합니다. */
-export type LectureApprovalStatusType = "PENDING" | "APPROVED" | "REJECTED";
+/**
+ * 학생회 승인 상태. 학생이 강연을 만들면 PENDING으로 시작합니다.
+ * 거절을 뜻하는 값은 없습니다. 거절된 강연은 PENDING인 채로 rejectionReason이 채워집니다.
+ * EXPIRED는 정규 릴스가 승인 마감(목 16:20)까지 승인되지 않아 그 주에 못 열린 상태입니다.
+ */
+export type LectureApprovalStatusType = "PENDING" | "APPROVED" | "EXPIRED";
 
-export interface LectureApprovalRequest {
-  approvalStatus: LectureApprovalStatusType;
-  /** 거절할 때만 씁니다. 비워 두면 사유 없이 거절됩니다. */
-  rejectionReason?: string;
-}
+/** 화면이 쓰는 승인 상태. PENDING을 사유가 있는지로 대기와 거절로 나눈 값입니다. */
+export type LectureApprovalStateType =
+  | "pending"
+  | "rejected"
+  | "approved"
+  | "expired";
+
+/**
+ * 승인·거절 요청. 거절은 PENDING에 사유를 담아 보냅니다.
+ * 사유가 비면 서버에 거절한 흔적이 남지 않아서 반드시 채웁니다.
+ */
+export type LectureApprovalRequest =
+  | { approvalStatus: "APPROVED" }
+  | { approvalStatus: "PENDING"; rejectionReason: string };
 
 export type AttendanceStatusType = "NONE" | "ATTENDED" | "ABSENT" | "LATE";
 
@@ -100,10 +113,9 @@ export interface MyCreatedLecture {
   /** 내가 개설자인지. false면 연사자로 참여하는 강연입니다. */
   creator?: boolean;
   lectureStatus: RawLectureStatusType;
-  /** 백엔드 응답에 아직 없습니다. 내려오기 시작하면 화면이 저절로 켜집니다. */
   approvalStatus?: LectureApprovalStatusType;
-  /** 거절된 강연에만 옵니다. 이것도 아직 응답에 없습니다. */
-  rejectionReason?: string;
+  /** 학생회가 거절하며 남긴 사유. 거절되지 않았으면 비어 있습니다. */
+  rejectionReason?: string | null;
   lectureLocation: string | null;
   lectureDate: string | null;
   lectureTime: string | null;
@@ -134,10 +146,9 @@ export interface LectureType {
   /** 개설자를 포함한 연사자 목록입니다. */
   speakers?: LectureSpeaker[];
   lectureStatus: RawLectureStatusType;
-  /** 백엔드 응답에 아직 없습니다. 내려오기 시작하면 화면이 저절로 켜집니다. */
   approvalStatus?: LectureApprovalStatusType;
-  /** 거절된 강연에만 옵니다. 이것도 아직 응답에 없습니다. */
-  rejectionReason?: string;
+  /** 학생회가 거절하며 남긴 사유. 거절되지 않았으면 비어 있습니다. */
+  rejectionReason?: string | null;
   capacityByGrade?: GradeCapacities;
   totalCapacity?: number | null;
   enrolledCount: number;

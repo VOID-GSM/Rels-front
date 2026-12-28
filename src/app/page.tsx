@@ -18,6 +18,7 @@ import CreateLectureButton from "@/components/lecture/CreateLectureButton";
 import useAuthStore from "@/stores/authStore";
 import {
   getDisplayLectureStatus,
+  getLectureApprovalState,
   useGetLectures,
   useEnrollLecture,
   useCancelEnrollment,
@@ -87,8 +88,7 @@ function getLiveLectures(lectures: LectureType[]) {
   const live = lectures.filter((l) => {
     // 승인 전이거나 거절된 강연이 목록에 섞여 오면(개설자·학생회 시점) 첫 화면
     // 전체를 차지해 버립니다. 이번 주 강연은 공개된 것 중에서만 고릅니다.
-    if (l.approvalStatus === "PENDING" || l.approvalStatus === "REJECTED")
-      return false;
+    if (getLectureApprovalState(l) !== "approved") return false;
 
     const status = getDisplayLectureStatus(l);
     return status === "OPEN" || status === "CONFIRMED";

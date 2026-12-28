@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Badge from "@/components/common/Badge";
 import type { BadgeVariant } from "@/components/common/Badge";
-import type { LectureApprovalStatusType } from "@/entities/lecture";
+import type { LectureApprovalStateType } from "@/entities/lecture";
 import type { GradeKey } from "@/shared/lib/gradeCapacity";
 import SeatMeter from "./SeatMeter";
 import LectureGradeTags from "./LectureGradeTags";
@@ -14,7 +14,7 @@ interface LectureCardProps {
   maxCount?: number;
   waitingCount?: number;
   /** 학생회 승인 전이면 카드를 회색으로 눕히고 상태를 바꿔 답니다. */
-  approvalStatus?: LectureApprovalStatusType;
+  approvalState?: LectureApprovalStateType;
   /** 표시용 중점 학년. 신청 제한과는 관계없습니다. */
   focusGrades?: GradeKey[];
   tags?: string[];
@@ -27,19 +27,15 @@ function LectureCardContent({
   currentCount,
   maxCount,
   waitingCount,
-  approvalStatus,
+  approvalState = "approved",
   focusGrades,
   tags,
 }: LectureCardProps) {
   // 아직 학생들에게 안 나간 강연은 강연 상태(개설 미정 등)를 말해봐야 의미가
   // 없어서, 배지 자리를 승인 상태로 바꿔 답니다.
-  const isNotPublished =
-    approvalStatus === "PENDING" || approvalStatus === "REJECTED";
-  const badgeVariant: BadgeVariant = isNotPublished
-    ? approvalStatus === "PENDING"
-      ? "pending"
-      : "rejected"
-    : status;
+  const isNotPublished = approvalState !== "approved";
+  const badgeVariant: BadgeVariant =
+    approvalState === "approved" ? status : approvalState;
 
   return (
     <>
@@ -93,8 +89,8 @@ export default function LectureCard({
   // 아직 안 올라간 강연은 흰 카드에서 내려 회색 면에 눕힙니다. 옆 카드들과
   // 같은 높이로 떠 있으면 이미 공개된 것처럼 보입니다.
   const isNotPublished =
-    content.approvalStatus === "PENDING" ||
-    content.approvalStatus === "REJECTED";
+    content.approvalState !== undefined &&
+    content.approvalState !== "approved";
 
   return (
     <Link

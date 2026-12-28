@@ -9,7 +9,7 @@ import MarkdownContent from "@/components/common/MarkdownContent";
 import Pencil from "@/assets/svg/Pencil";
 import LectureForm from "@/components/lecture/LectureForm";
 import type { LectureFormData } from "@/components/lecture/LectureForm";
-import { useUpdateLecture } from "@/entities/lecture";
+import { getLectureApprovalState, useUpdateLecture } from "@/entities/lecture";
 import type { LectureType } from "@/entities/lecture";
 import {
   formatLectureDate,
@@ -213,12 +213,20 @@ export default function PendingLectureCard({
               />
             </dl>
 
+            {/* 거절해도 승인 대기 목록에 남습니다. 아직 안 본 강연과 섞이지 않게 표시합니다. */}
+            {getLectureApprovalState(lecture) === "rejected" && (
+              <p className="rounded-xl bg-error-soft px-5 py-3 text-sm text-gray-700">
+                <span className="font-bold text-error">거절한 강연</span> ·{" "}
+                {lecture.rejectionReason}
+              </p>
+            )}
+
             <MarkdownContent size="sm">{lecture.description}</MarkdownContent>
 
             {mode === "reject" ? (
               <div className="flex flex-col gap-2.5">
                 <Input
-                  label="거절 사유 (선택)"
+                  label="거절 사유"
                   value={rejectionReason}
                   onChange={(e) => setRejectionReason(e.target.value)}
                   placeholder="개설자에게 전달할 사유를 적어 주세요."
@@ -228,7 +236,7 @@ export default function PendingLectureCard({
                   <Button
                     variant="danger"
                     onClick={() => onReject(rejectionReason)}
-                    disabled={isProcessing}
+                    disabled={isProcessing || !rejectionReason.trim()}
                     className="px-4 py-2 text-sm"
                   >
                     {isProcessing ? "거절하는 중" : "거절하기"}
