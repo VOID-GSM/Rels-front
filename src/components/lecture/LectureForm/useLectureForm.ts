@@ -73,6 +73,11 @@ export function useLectureForm(
    * 검사하지도 보내지도 않습니다.
    */
   isRegular = false,
+  /**
+   * 사설 강연인지. 승인 절차가 없어서 신청 시작을 직접 정하지 않으면 개설하자마자
+   * 열립니다. 그래서 마감이 16:20 이후인지 보지 않습니다.
+   */
+  isPrivate = false,
 ) {
   const init = { ...DEFAULT_VALUES, ...initialValues };
   // DEFAULT_VALUES에 기본값을 두면 수정 화면에서도 늘 false가 돼 정해 둔 시각이 지워집니다.
@@ -382,7 +387,7 @@ export function useLectureForm(
     // 직접 정하지 않으면 신청은 16:20에 열립니다. 그전에 마감하면 아무도 신청할 수 없습니다.
     // 직접 정하던 걸 16:20으로 되돌린 경우도 마감이 그대로라 다시 봐야 합니다.
     const isOpenModeChanged = useCustomOpenAt !== initialUseCustomOpenAt;
-    const enrollmentOpenAt = useCustomOpenAt
+    const enrollmentOpenAt = useCustomOpenAt || isPrivate
       ? null
       : getEnrollmentOpenAt(enrollmentBasisAt ?? new Date().toISOString());
 
