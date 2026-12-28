@@ -12,7 +12,7 @@ export default function FormSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="grid gap-5 py-9 lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-12">
+    <section className="grid grid-cols-1 gap-5 py-9 lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-12">
       <div className="flex flex-col gap-1.5">
         <h2 className="text-sm font-bold text-gray-900">{title}</h2>
         {description && (
@@ -32,7 +32,7 @@ export default function FormSection({
  */
 export function FormActions({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid gap-5 pt-6 lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-12">
+    <div className="grid grid-cols-1 gap-5 pt-6 lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-12">
       <div className="hidden lg:block" />
       <div className="flex max-w-[700px] flex-wrap items-center gap-3">
         {children}
