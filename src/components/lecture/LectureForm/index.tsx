@@ -569,9 +569,11 @@ export default function LectureForm({
                     disabled={hasEnrollments}
                   />
                   <p className="text-xs text-gray-500">
-                    {isPrivate
-                      ? "강연은 개설하면 바로 공개되고, 신청은 정한 시각부터 받습니다."
-                      : "학생회가 수락한 강연만 신청을 받습니다. 정한 시각이 지나서 수락되면 수락하는 즉시 신청이 열립니다."}
+                    {isOpenModeHidden
+                      ? "정한 시각부터 신청을 받습니다."
+                      : isPrivate
+                        ? "강연은 개설하면 바로 공개되고, 신청은 정한 시각부터 받습니다."
+                        : "학생회가 수락한 강연만 신청을 받습니다. 정한 시각이 지나서 수락되면 수락하는 즉시 신청이 열립니다."}
                   </p>
                 </>
               ) : isPrivate ? (
