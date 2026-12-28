@@ -655,12 +655,12 @@ export default function ThisWeekPage() {
             <>
               <p className="rounded-xl bg-main-soft py-2.5 text-center text-sm font-bold text-gray-900">
                 {enrollStatus === "REQUESTED"
-          ? "수락 대기 중입니다"
-          : enrollStatus === "WAITING"
-            ? "대기 중입니다"
-            : isPrivate
-              ? "신청이 확정되었습니다"
-              : "신청했습니다"}
+                  ? "수락 대기 중입니다"
+                  : enrollStatus === "WAITING"
+                    ? "대기 중입니다"
+                    : isPrivate
+                      ? "신청이 확정되었습니다"
+                      : "신청했습니다"}
               </p>
               {/* 마감 뒤에는 확정된 명단이 흔들리면 안 되므로 신청 취소만 막습니다.
                 아직 확정되지 않은 대기는 마감 뒤에도 스스로 뺄 수 있어야 합니다.
