@@ -20,6 +20,7 @@ import {
   isPrivateLecture,
   isRegularLecture,
   useGetLecture,
+  useGetPrivateRequests,
   useUpdateLecture,
   useDeleteLecture,
 } from "@/entities/lecture";
@@ -34,6 +35,14 @@ function EditForm({ lecture }: { lecture: LectureType }) {
   // 라이브 전용은 정원이 모두 비어 있습니다. 현장 강연으로 되돌리면 기본인 전체 인원으로 시작합니다.
   const capacityMode =
     lecture.liveOnly || lecture.totalCapacity != null ? "total" : "grade";
+
+  // 사설 강연의 수락 대기 신청은 신청 인원에 세지 않아서 따로 확인합니다.
+  const { data: privateRequests = [] } = useGetPrivateRequests(lectureId, {
+    enabled: isPrivateLecture(lecture),
+  });
+  const hasSeatApplications =
+    lecture.enrolledCount + lecture.waitingCount > 0 ||
+    privateRequests.some(({ type }) => type === "SEAT");
 
   const { mutate: updateLecture, isPending: isUpdating } =
     useUpdateLecture(lectureId);
@@ -95,7 +104,7 @@ function EditForm({ lecture }: { lecture: LectureType }) {
           isPrivate={isPrivateLecture(lecture)}
           enrollmentBasisAt={lecture.approvedAt ?? lecture.createdAt}
           // 신청자가 있으면 서버가 신청 시작 시각 변경을 거절해서 폼에서 미리 잠급니다.
-          hasEnrollments={lecture.enrolledCount + lecture.waitingCount > 0}
+          hasEnrollments={hasSeatApplications}
           extraAction={
             <Button
               variant="cancel"
