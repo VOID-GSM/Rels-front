@@ -9,7 +9,11 @@ import MarkdownContent from "@/components/common/MarkdownContent";
 import Pencil from "@/assets/svg/Pencil";
 import LectureForm from "@/components/lecture/LectureForm";
 import type { LectureFormData } from "@/components/lecture/LectureForm";
-import { getLectureApprovalState, useUpdateLecture } from "@/entities/lecture";
+import {
+  getLectureApprovalState,
+  isRegularLecture,
+  useUpdateLecture,
+} from "@/entities/lecture";
 import type { LectureType } from "@/entities/lecture";
 import {
   formatLectureDate,
@@ -150,11 +154,13 @@ export default function PendingLectureCard({
                 (speaker) => speaker.userId !== lecture.creatorId,
               ),
               liveMode: lecture.liveMode ?? undefined,
+              liveOnly: lecture.liveOnly,
             }}
             onSubmit={handleSave}
             isPending={isSaving}
             submitLabel="저장"
             creatorId={lecture.creatorId}
+            isRegular={isRegularLecture(lecture)}
             enrollmentBasisAt={lecture.approvedAt ?? lecture.createdAt}
             extraAction={
               <Button

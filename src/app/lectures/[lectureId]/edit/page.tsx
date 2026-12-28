@@ -17,6 +17,7 @@ import Delete from "@/assets/svg/Delete";
 import LectureForm from "@/components/lecture/LectureForm";
 import type { LectureFormData } from "@/components/lecture/LectureForm";
 import {
+  isRegularLecture,
   useGetLecture,
   useUpdateLecture,
   useDeleteLecture,
@@ -81,11 +82,13 @@ function EditForm({ lecture }: { lecture: LectureType }) {
             tags: lecture.tags ?? [],
             preQuestionEnabled: lecture.preQuestionEnabled ?? false,
             liveMode: lecture.liveMode ?? undefined,
+            liveOnly: lecture.liveOnly,
           }}
           onSubmit={handleSubmit}
           isPending={isUpdating}
           submitLabel="저장"
           creatorId={lecture.creatorId}
+          isRegular={isRegularLecture(lecture)}
           enrollmentBasisAt={lecture.approvedAt ?? lecture.createdAt}
           // 신청자가 있으면 서버가 신청 시작 시각 변경을 거절해서 폼에서 미리 잠급니다.
           hasEnrollments={lecture.enrolledCount + lecture.waitingCount > 0}
