@@ -132,6 +132,9 @@ export default function LectureForm({
   // 좌석 신청자가 있는 강연은 라이브 전용으로 바꿀 수 없습니다. 이미 라이브 전용이면 되돌릴 수는 있습니다.
   const isLiveOnlyLocked = hasEnrollments && !liveOnly;
 
+  // 이미 연 사설 강연은 "개설하면 바로"로 되돌릴 수 없어서 시작 시각 칸만 둡니다.
+  const isOpenModeHidden = isPrivate && initialValues !== undefined;
+
   const handleSubmit = () => {
     if (!validate()) return;
     onSubmit(buildSubmitData());
@@ -514,38 +517,40 @@ export default function LectureForm({
 
             <div className="flex flex-col gap-2.5">
               <span className="text-sm font-medium text-gray-700">신청 시작</span>
-              <div className="inline-flex w-fit gap-0.5 rounded-xl bg-gray-100 p-1">
-                {(
-                  [
-                    {
-                      custom: false,
-                      label: isPrivate
-                        ? "개설하면 바로"
-                        : `수락한 날 ${ENROLLMENT_OPEN_TIME}`,
-                    },
-                    { custom: true, label: "직접 정하기" },
-                  ] as const
-                ).map(({ custom, label }) => (
-                  <button
-                    key={label}
-                    type="button"
-                    aria-pressed={useCustomOpenAt === custom}
-                    disabled={hasEnrollments}
-                    onClick={() => {
-                      setUseCustomOpenAt(custom);
-                      clearError("applicationOpenAt");
-                      clearError("applicationDeadline");
-                    }}
-                    className={`focusable rounded-lg px-3.5 py-1.5 text-sm font-medium transition-[background-color,box-shadow,color] disabled:cursor-not-allowed disabled:opacity-55 ${
-                      useCustomOpenAt === custom
-                        ? "bg-surface text-gray-900 shadow-e1"
-                        : "text-gray-600 hover:text-gray-900"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              {!isOpenModeHidden && (
+                <div className="inline-flex w-fit gap-0.5 rounded-xl bg-gray-100 p-1">
+                  {(
+                    [
+                      {
+                        custom: false,
+                        label: isPrivate
+                          ? "개설하면 바로"
+                          : `수락한 날 ${ENROLLMENT_OPEN_TIME}`,
+                      },
+                      { custom: true, label: "직접 정하기" },
+                    ] as const
+                  ).map(({ custom, label }) => (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-pressed={useCustomOpenAt === custom}
+                      disabled={hasEnrollments}
+                      onClick={() => {
+                        setUseCustomOpenAt(custom);
+                        clearError("applicationOpenAt");
+                        clearError("applicationDeadline");
+                      }}
+                      className={`focusable rounded-lg px-3.5 py-1.5 text-sm font-medium transition-[background-color,box-shadow,color] disabled:cursor-not-allowed disabled:opacity-55 ${
+                        useCustomOpenAt === custom
+                          ? "bg-surface text-gray-900 shadow-e1"
+                          : "text-gray-600 hover:text-gray-900"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
               {hasEnrollments && (
                 <p className="text-xs text-gray-500">
                   이미 신청한 학생이 있어 신청 시작 시각을 바꿀 수 없습니다.
