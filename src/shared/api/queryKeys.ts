@@ -34,6 +34,11 @@ export const userQueryKeys = {
 
 export const notificationQueryKeys = {
   all: ["notification"] as const,
+  // 로그아웃해도 캐시가 남아서, 계정을 바꿨을 때 앞사람 알림이 보이지 않게 사용자별로 나눕니다.
+  getList: (userId?: number) =>
+    [...notificationQueryKeys.all, "list", userId] as const,
+  getUnreadCount: (userId?: number) =>
+    [...notificationQueryKeys.all, "unreadCount", userId] as const,
 };
 
 export const noticeQueryKeys = {

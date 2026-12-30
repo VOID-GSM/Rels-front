@@ -7,4 +7,6 @@ export type {
   PushStatus,
   NotificationType,
   PushNotificationPayload,
+  InboxNotification,
+  InboxNotificationKind,
 } from "./model/types";
