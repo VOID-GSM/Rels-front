@@ -63,6 +63,8 @@ export type {
   LiveConnectionState,
   LiveRoomTracks,
 } from "./model/useLiveRoom";
+export { useLiveReactions } from "./model/useLiveReactions";
+export type { LiveReaction } from "./model/useLiveReactions";
 export { prepareLiveTracks } from "./model/prepareLiveTracks";
 export {
   getDisplayLectureStatus,
