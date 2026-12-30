@@ -163,6 +163,26 @@
   }
 }
 
+/* Live emoji reactions. The element is as tall as its layer, so the percentage
+   scales the climb with the video. */
+@keyframes reaction {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.6);
+  }
+  12% {
+    opacity: 1;
+    transform: translate3d(0, -8%, 0) scale(1);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -80%, 0) scale(1);
+  }
+}
+
 @layer utilities {
   .animate-drift {
     animation: drift 24s ease-in-out infinite;
@@ -175,6 +195,10 @@
   }
   .animate-slide-out {
     animation: slide-out 0.25s ease-in both;
+  }
+  /* Same length as LIVE_REACTION_DURATION_MS. */
+  .animate-reaction {
+    animation: reaction 2.6s ease-out both;
   }
 }
 
@@ -197,5 +221,10 @@
   .slide-indicator {
     animation-delay: 0s !important;
     transition-delay: 0s !important;
+  }
+  /* Shortened, a reaction would vanish at once. Show it in place until the
+     timer removes it. */
+  .animate-reaction {
+    animation: none !important;
   }
 }

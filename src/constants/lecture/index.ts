@@ -118,3 +118,20 @@ export const PRIVATE_LECTURE_RULES = [
   "장소 사용 허락과 강연 진행은 개설자가 책임집니다. 장소와 시간을 쓸 수 있는지 먼저 확인해 주세요.",
   "강연과 관계없는 내용이나 다른 사람에게 불쾌감을 주는 내용은 올리지 않습니다.",
 ] as const;
+
+/** 라이브 이모티콘 반응. 화면에는 이 순서로 놓고, 방에는 key만 보냅니다. */
+export const LIVE_REACTIONS = [
+  { key: "like", emoji: "👍", label: "좋아요" },
+  { key: "clap", emoji: "👏", label: "박수" },
+  { key: "heart", emoji: "❤️", label: "하트" },
+  { key: "laugh", emoji: "😂", label: "웃겨요" },
+  { key: "wow", emoji: "😮", label: "놀라워요" },
+  { key: "party", emoji: "🎉", label: "축하해요" },
+] as const;
+export type LiveReactionKey = (typeof LIVE_REACTIONS)[number]["key"];
+/** 이 간격 안에 다시 누른 반응은 보내지 않습니다. */
+export const LIVE_REACTION_INTERVAL_MS = 300;
+/** 떠오르는 시간. globals.css의 animate-reaction과 같은 값이어야 합니다. */
+export const LIVE_REACTION_DURATION_MS = 2600;
+/** 한 화면에 동시에 띄우는 최대 개수. 넘치면 새로 온 것을 버립니다. */
+export const LIVE_REACTION_MAX_VISIBLE = 30;

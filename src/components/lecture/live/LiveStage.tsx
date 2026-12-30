@@ -18,6 +18,8 @@ interface LiveStageProps {
   showPip: boolean;
   /** 영상이 없을 때 가운데에 띄울 안내와 버튼 */
   center?: ReactNode;
+  /** 영상 위로 떠오르는 이모티콘 */
+  reactions?: ReactNode;
   /** 오른쪽 위 (소리 켜기 버튼 자리) */
   topRight?: ReactNode;
   /** 전체 화면 위쪽 정보 줄 */
@@ -38,6 +40,7 @@ export default function LiveStage({
   pip,
   showPip,
   center,
+  reactions,
   topRight,
   header,
   footer,
@@ -115,6 +118,8 @@ export default function LiveStage({
         )}
 
         {pipBox}
+
+        {reactions}
 
         {isFullscreen && header && (
           <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-gray-900/95 via-gray-900/60 to-transparent px-8 pt-5 pb-12">
