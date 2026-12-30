@@ -37,3 +37,42 @@ export type PushNotificationPayload = {
   body?: string;
   lectureId?: number;
 };
+
+/** 웹 알림함에 쌓이는 알림 종류. 푸시 알림 종류(NotificationType)와는 따로 관리됩니다. */
+export type InboxNotificationKind =
+  /** 학생회: 새 강연 접수 */
+  | "LECTURE_SUBMITTED"
+  /** 학생회: 승인 마감 전 미처리 강연 안내. 여러 강연을 묶어 알려서 lectureId가 없습니다. */
+  | "APPROVAL_REMINDER"
+  | "LECTURE_APPROVED"
+  | "LECTURE_NOT_OPENED"
+  | "PRIVATE_REQUEST_RECEIVED"
+  | "PRIVATE_REQUEST_ACCEPTED"
+  | "PRIVATE_REQUEST_REJECTED"
+  | "ENROLLMENT_PROMOTED"
+  | "LECTURE_CONFIRMED"
+  | "ADDITIONAL_RECRUITMENT_OPENED"
+  | "LECTURE_REMINDER";
+
+export interface InboxNotification {
+  id: number;
+  type: InboxNotificationKind;
+  title: string;
+  message: string;
+  /** 누르면 이동할 강연. 강연이 지워져도 값은 남습니다. */
+  lectureId: number | null;
+  read: boolean;
+  /** 서버가 찍은 시각(오프셋 없는 UTC) */
+  createdAt: string;
+}
+
+export interface InboxNotificationPage {
+  content: InboxNotification[];
+  /** 0부터 세는 페이지 번호 */
+  number: number;
+  last: boolean;
+}
+
+export interface UnreadCountResponse {
+  count: number;
+}

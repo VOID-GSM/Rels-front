@@ -78,6 +78,11 @@ export const noticeUrl = {
 
 export const notificationUrl = {
   subscribe: () => "/api/notifications/subscribe",
+  // 웹 알림함: 목록(최신순), 안 읽은 개수, 하나 읽음, 모두 읽음
+  getAll: () => "/api/notifications",
+  getUnreadCount: () => "/api/notifications/unread-count",
+  markRead: (id: number) => `/api/notifications/${id}/read`,
+  markAllRead: () => "/api/notifications/read-all",
 } as const;
 
 // 백엔드 절대 URL (trailing slash 제거).

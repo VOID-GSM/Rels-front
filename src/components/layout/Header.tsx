@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import useAuthStore from "@/stores/authStore";
 import { useGetUserInfo } from "@/entities/auth";
+import NotificationBell from "./NotificationBell";
 import More from "@/assets/svg/More";
 import Cancel from "@/assets/svg/Cancel";
 import Download from "@/assets/svg/Download";
@@ -58,7 +59,8 @@ export default function Header() {
     if (href === "/") return pathname === "/";
     // /lectures 가 /lectures/pending 에서도 켜지면 현재 위치가 두 개로 보입니다.
     if (href === "/lectures") return pathname?.startsWith("/lectures") && !pathname.startsWith("/lectures/pending");
-    return pathname?.startsWith(href);
+    // 알림함(/notifications)에서 공지사항(/notification)까지 켜지지 않게 경로 단위로 비교합니다.
+    return pathname === href || pathname?.startsWith(`${href}/`);
   };
 
   // 가로 네비는 회색 알약 대신 밑줄로 현재 위치를 표시합니다. 흰 헤더 위의
@@ -105,8 +107,10 @@ export default function Header() {
             </span>
           </Link>
           {showNav && (
-            <>
+            <div className="flex items-center gap-1">
               <nav className="hidden items-center gap-0.5 md:flex">{navLinks}</nav>
+              {/* 모바일에서도 메뉴를 열지 않고 새 알림을 볼 수 있게 메뉴 밖에 둡니다. */}
+              <NotificationBell isCurrent={isCurrent("/notifications") ?? false} />
               <button
                 type="button"
                 aria-label="메뉴 열기"
@@ -117,7 +121,7 @@ export default function Header() {
               >
                 <More />
               </button>
-            </>
+            </div>
           )}
         </div>
       </header>
