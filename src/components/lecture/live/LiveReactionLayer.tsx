@@ -18,7 +18,7 @@ export default function LiveReactionLayer({
       aria-hidden
       className={`pointer-events-none absolute w-[18%] max-w-[180px] ${
         isFullscreen
-          ? "bottom-36 left-8 top-24 md:bottom-28"
+          ? "bottom-48 left-8 top-24 md:bottom-28"
           : "bottom-10 left-4 top-12"
       }`}
     >
