@@ -3,12 +3,16 @@ import Camera from "@/assets/svg/Camera";
 import ScreenShare from "@/assets/svg/ScreenShare";
 import Fullscreen from "@/assets/svg/Fullscreen";
 import Stop from "@/assets/svg/Stop";
+import type { LiveReactionKey } from "@/constants/lecture";
+import LiveReactionBar from "./LiveReactionBar";
 
 interface LiveControlsProps {
   /** 전체 화면에서 영상 위에 얹을 때 어두운 버튼으로 그립니다. */
   overlay?: boolean;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
+  /** 보통 화면에서만 씁니다. 전체 화면의 이모티콘은 LiveOverlayFooter가 놓습니다. */
+  onReact?: (key: LiveReactionKey) => void;
   /** 연사에게만 넘깁니다. 없으면 마이크·캠·화면 공유 버튼을 그리지 않습니다. */
   publisher?: {
     isMicOn: boolean;
@@ -28,6 +32,7 @@ export default function LiveControls({
   overlay = false,
   isFullscreen,
   onToggleFullscreen,
+  onReact,
   publisher,
   onEnd,
   isEnding = false,
@@ -118,15 +123,31 @@ export default function LiveControls({
     );
   }
 
-  // 시청자는 전체 화면 버튼 하나만 있어서 오른쪽에 붙입니다.
+  const reactionBar = onReact && <LiveReactionBar onReact={onReact} />;
+
+  // 연사는 버튼이 많아서 모바일에서 이모티콘을 아랫줄로 내립니다.
+  if (publisher) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {tools}
+        {reactionBar && (
+          <div className="order-last flex w-full justify-center sm:order-none sm:w-auto">
+            {reactionBar}
+          </div>
+        )}
+        {endButton}
+      </div>
+    );
+  }
+
+  // 시청자는 이모티콘을 왼쪽에, 나머지 버튼을 오른쪽에 둡니다.
   return (
-    <div
-      className={`flex items-center gap-2 ${
-        publisher ? "justify-between" : "justify-end"
-      }`}
-    >
-      {tools}
-      {endButton}
+    <div className="flex flex-wrap items-center gap-2">
+      {reactionBar}
+      <div className="ml-auto flex items-center gap-2">
+        {tools}
+        {endButton}
+      </div>
     </div>
   );
 }

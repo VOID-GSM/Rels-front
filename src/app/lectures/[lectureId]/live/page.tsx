@@ -23,6 +23,7 @@ import {
   LiveOverlayFooter,
   LiveOverlayHeader,
 } from "@/components/lecture/live/LiveOverlayBars";
+import LiveReactionLayer from "@/components/lecture/live/LiveReactionLayer";
 import LiveTrackView from "@/components/lecture/live/LiveTrackView";
 import Volume from "@/assets/svg/Volume";
 import {
@@ -30,6 +31,7 @@ import {
   useEndLive,
   useGetLecture,
   useGetLiveStatus,
+  useLiveReactions,
   useLiveRoom,
   useStartLive,
 } from "@/entities/lecture";
@@ -209,6 +211,7 @@ export default function LectureLivePage() {
     enabled: isLive && !isKnownIneligible && hasJoined,
     onConnected,
   });
+  const { reactions, sendReaction } = useLiveReactions(room);
 
   const showLiveError = (error: Error, fallback: string) =>
     toast.error(
@@ -584,6 +587,7 @@ export default function LectureLivePage() {
     <LiveOverlayFooter
       mainLabel={main ? mainLabel : undefined}
       onToggleFullscreen={handleToggleFullscreen}
+      onReact={sendReaction}
       publisher={publisherControls}
       onEnd={canEnd ? handleEndClick : undefined}
       isEnding={isEnding}
@@ -626,6 +630,14 @@ export default function LectureLivePage() {
               pip={pip}
               showPip={showPip}
               center={center}
+              reactions={
+                isConnected && (
+                  <LiveReactionLayer
+                    reactions={reactions}
+                    isFullscreen={isFullscreen}
+                  />
+                )
+              }
               topRight={soundButton}
               header={fullscreenHeader}
               footer={showControls ? fullscreenFooter : undefined}
@@ -642,6 +654,7 @@ export default function LectureLivePage() {
               <LiveControls
                 isFullscreen={false}
                 onToggleFullscreen={handleToggleFullscreen}
+                onReact={sendReaction}
                 publisher={publisherControls}
                 onEnd={canEnd ? handleEndClick : undefined}
                 isEnding={isEnding}

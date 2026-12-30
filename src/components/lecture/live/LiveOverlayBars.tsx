@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import LiveBadge from "./LiveBadge";
 import LiveControls from "./LiveControls";
+import LiveReactionBar from "./LiveReactionBar";
 import LiveWarning from "./LiveWarning";
 
 interface LiveOverlayHeaderProps {
@@ -54,13 +55,23 @@ interface LiveOverlayFooterProps
 }
 
 /** 전체 화면 아래쪽 줄: 영상 이름과 캡처 금지 경고 / 컨트롤 버튼 */
-export function LiveOverlayFooter({ mainLabel, ...controls }: LiveOverlayFooterProps) {
+export function LiveOverlayFooter({
+  mainLabel,
+  onReact,
+  ...controls
+}: LiveOverlayFooterProps) {
   return (
-    <div className="flex items-end justify-between gap-6">
+    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 md:flex-nowrap">
       <div className="flex flex-col gap-1">
         {mainLabel && <span className="text-xs text-gray-400">{mainLabel}</span>}
         <LiveWarning overlay />
       </div>
+      {onReact && (
+        // 모바일에서는 버튼 줄이 좁아서 이모티콘을 윗줄로 올립니다.
+        <div className="order-first flex w-full justify-center md:order-none md:w-auto">
+          <LiveReactionBar overlay onReact={onReact} />
+        </div>
+      )}
       <LiveControls overlay isFullscreen {...controls} />
     </div>
   );
