@@ -41,7 +41,7 @@ export default function LiveControls({
   const toggleClass = (active: boolean) =>
     `focusable flex cursor-pointer items-center justify-center rounded-lg transition-colors ${
       overlay
-        ? `h-11 w-16 backdrop-blur-sm ${
+        ? `h-11 w-12 backdrop-blur-sm sm:w-16 ${
             active
               ? "bg-gray-700/70 text-white hover:bg-gray-600/80"
               : "bg-gray-800/70 text-gray-400 hover:text-white"
@@ -104,8 +104,8 @@ export default function LiveControls({
       type="button"
       onClick={onEnd}
       disabled={isEnding}
-      className={`focusable flex cursor-pointer items-center gap-1.5 rounded-lg bg-error font-bold text-white transition-[box-shadow,opacity] hover:shadow-e2 disabled:cursor-not-allowed disabled:opacity-55 ${
-        overlay ? "h-11 px-5 text-sm" : "h-9 px-4 text-xs"
+      className={`focusable flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-error font-bold text-white transition-[box-shadow,opacity] hover:shadow-e2 disabled:cursor-not-allowed disabled:opacity-55 ${
+        overlay ? "h-11 px-3 text-sm sm:px-5" : "h-9 px-4 text-xs"
       }`}
     >
       <Stop />
